@@ -72,14 +72,17 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
               ) ??
               false);
 
+      final cardCat = (card.category ?? 'No Topic').trim();
+      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
+
       final matchesCategory =
           _selectedCategories.contains('All') ||
           _selectedCategories.isEmpty ||
-          _selectedCategories.contains(card.category ?? 'No Topic') ||
-          (_selectedCategories.contains('No Topic') &&
+          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
+          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
               (card.category == null ||
-                  card.category!.isEmpty ||
-                  card.category == 'No Topic'));
+                  card.category!.trim().isEmpty ||
+                  card.category!.trim().toLowerCase() == 'no topic'));
 
       final matchesFavorites = !_onlyFavorites || (card.isFavorite ?? false);
 

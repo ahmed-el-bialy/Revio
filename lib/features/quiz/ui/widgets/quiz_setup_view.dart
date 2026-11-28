@@ -40,14 +40,17 @@ class _QuizSetupViewState extends State<QuizSetupView> {
 
   List<CardModel> get _filteredCards {
     return widget.cards.where((card) {
+      final cardCat = (card.category ?? 'No Topic').trim();
+      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
+
       final matchesCat =
           _selectedCategories.contains('All') ||
           _selectedCategories.isEmpty ||
-          _selectedCategories.contains(card.category ?? 'No Topic') ||
-          (_selectedCategories.contains('No Topic') &&
+          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
+          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
               (card.category == null ||
-                  card.category!.isEmpty ||
-                  card.category == 'No Topic'));
+                  card.category!.trim().isEmpty ||
+                  card.category!.trim().toLowerCase() == 'no topic'));
       final matchesFav = !_onlyFavorites || (card.isFavorite ?? false);
       return matchesCat && matchesFav;
     }).toList();

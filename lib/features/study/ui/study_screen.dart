@@ -39,14 +39,17 @@ class _StudyScreenState extends State<StudyScreen> {
 
   List<CardModel> _filterCards(List<CardModel> allCards) {
     return allCards.where((card) {
+      final cardCat = (card.category ?? 'No Topic').trim();
+      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
+
       final matchesCat =
           _selectedCategories.contains('All') ||
           _selectedCategories.isEmpty ||
-          _selectedCategories.contains(card.category ?? 'No Topic') ||
-          (_selectedCategories.contains('No Topic') &&
+          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
+          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
               (card.category == null ||
-                  card.category!.isEmpty ||
-                  card.category == 'No Topic'));
+                  card.category!.trim().isEmpty ||
+                  card.category!.trim().toLowerCase() == 'no topic'));
       final matchesFav = !_onlyFavorites || (card.isFavorite ?? false);
       return matchesCat && matchesFav;
     }).toList();
