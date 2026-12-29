@@ -74,15 +74,15 @@
 
 ---
 
+## 🎥 Demo Video & Product Case Study
+
 <div align="center">
 
-## 🎬 Demo Video
+[![Main Demo](https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/8pML8I7JsPk)
+[![Latest Update](https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/9LCJqMSuZno?si=b-7WUOXY8B0IUahe)
+[![Read Case Study](https://img.shields.io/badge/📘-Read%20Case%20Study-00D1FF?style=for-the-badge)](CASE_STUDY.md)
 
-<p>
-  <a href="https://youtu.be/U_NKt3eMoHA"><img src="https://img.shields.io/badge/🎬_Latest_Update-Watch_Now-8B5CF6?style=for-the-badge" alt="Latest Update"></a>
-  &nbsp;&nbsp;
-  <a href="https://www.youtube.com/playlist?list=PLb61g0A7n4BA"><img src="https://img.shields.io/badge/▶_Full_Playlist-Watch_All-38BDF8?style=for-the-badge" alt="Revio Full Playlist"></a>
-</p>
+<sub>**Main Demo** — full app walkthrough &nbsp;•&nbsp; **Latest Update** — showcasing features &nbsp;•&nbsp; **Case Study** — engineering & product blueprint</sub>
 
 </div>
 
