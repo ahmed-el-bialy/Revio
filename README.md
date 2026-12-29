@@ -78,8 +78,8 @@
 
 <div align="center">
 
-[![Main Demo](https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/8pML8I7JsPk)
-[![Latest Update](https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/9LCJqMSuZno?si=b-7WUOXY8B0IUahe)
+[![Main Demo](https://img.shields.io/badge/▶-Main%20Demo-00D1FF?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/playlist?list=PLb61g0A7n4BA&si=mJum9Sq-ZU5ObnZ1)
+[![Latest Update](https://img.shields.io/badge/🆕-Latest%20Update-FFB869?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/shorts/8pML8I7JsPk)
 [![Read Case Study](https://img.shields.io/badge/📘-Read%20Case%20Study-00D1FF?style=for-the-badge)](CASE_STUDY.md)
 
 <sub>**Main Demo** — full app walkthrough &nbsp;•&nbsp; **Latest Update** — showcasing features &nbsp;•&nbsp; **Case Study** — engineering & product blueprint</sub>
