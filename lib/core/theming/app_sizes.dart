@@ -12,11 +12,12 @@ class AppSizes {
   static double get radiusXl => 20.r;
   static double get radiusFull => 999.r;
 
-  // Component heights
-  static double get buttonHeight => 48.h;
-  static double get buttonHeightSm => 40.h;
-  static double get inputHeight => 48.h;
-  static double get navBarHeight => 64.h;
+  // Component heights. Height-scaled (.h) controls grew ~16% on tall phones,
+  // making buttons look oversized; physical radius scaling keeps them compact.
+  static double get buttonHeight => 46.r;
+  static double get buttonHeightSm => 44.r;
+  static double get inputHeight => 46.r;
+  static double get navBarHeight => 64.r;
   static double get minTapTarget => 44.r;
 
   // Icon sizes

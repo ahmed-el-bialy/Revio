@@ -66,6 +66,7 @@ class AppEmptyState extends StatelessWidget {
                 label: actionLabel!,
                 icon: actionIcon,
                 fullWidth: false,
+                height: AppSizes.buttonHeightSm,
                 onPressed: onAction,
               ),
             ],

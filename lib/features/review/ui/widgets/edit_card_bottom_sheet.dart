@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/helpers/snackbar_helper.dart';
+import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -100,9 +101,25 @@ class _EditCardSheetBodyState extends State<_EditCardSheetBody> {
           onFavoriteChanged: (f) => setState(() => _isFavorite = f),
         ),
         AppSpacing.vXl,
-        AppPrimaryButton(
-          label: 'card_form.save_changes'.tr(),
-          onPressed: _save,
+        Row(
+          children: [
+            Expanded(
+              child: AppSecondaryButton(
+                label: 'common.cancel'.tr(),
+                height: AppSizes.buttonHeightSm,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            AppSpacing.hMd,
+            Expanded(
+              flex: 2,
+              child: AppPrimaryButton(
+                label: 'card_form.save_changes'.tr(),
+                height: AppSizes.buttonHeightSm,
+                onPressed: _save,
+              ),
+            ),
+          ],
         ),
       ],
     );

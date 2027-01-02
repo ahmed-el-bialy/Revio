@@ -36,7 +36,7 @@ class StudyNavigationRow extends StatelessWidget {
         AppIconSquareButton(
           icon: prevIcon,
           tooltip: 'common.previous'.tr(),
-          size: AppSizes.buttonHeight,
+          size: AppSizes.buttonHeightSm,
           color: canGoPrevious
               ? context.colors.textPrimary
               : context.colors.textMuted,
@@ -47,6 +47,7 @@ class StudyNavigationRow extends StatelessWidget {
           child: AppPrimaryButton(
             label: 'study.back'.tr(),
             icon: CupertinoIcons.arrow_2_circlepath,
+            height: AppSizes.buttonHeightSm,
             onPressed: onReveal,
           ),
         ),
@@ -54,7 +55,7 @@ class StudyNavigationRow extends StatelessWidget {
         AppIconSquareButton(
           icon: nextIcon,
           tooltip: 'common.next'.tr(),
-          size: AppSizes.buttonHeight,
+          size: AppSizes.buttonHeightSm,
           color: canGoNext
               ? context.colors.textPrimary
               : context.colors.textMuted,

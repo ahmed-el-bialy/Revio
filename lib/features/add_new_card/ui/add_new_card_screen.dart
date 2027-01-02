@@ -56,6 +56,18 @@ class _AddNewCardScreenState extends State<AddNewCardScreen> {
     );
   }
 
+  Future<void> _cancel() async {
+    if (_isSaving) return;
+    if (!_hasUnsavedChanges) {
+      context.pop();
+      return;
+    }
+    final discard = await _confirmDiscard();
+    if (discard && mounted && context.mounted) {
+      context.pop();
+    }
+  }
+
   Future<void> _save({required bool addAnother}) async {
     final front = _frontCtrl.text.trim();
     final back = _backCtrl.text.trim();
@@ -137,14 +149,31 @@ class _AddNewCardScreenState extends State<AddNewCardScreen> {
                     onFavoriteChanged: (f) => setState(() => _isFavorite = f),
                   ),
                   AppSpacing.vXl,
-                  AppPrimaryButton(
-                    label: 'card_form.save_card'.tr(),
-                    isLoading: _isSaving,
-                    onPressed: () => _save(addAnother: false),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppSecondaryButton(
+                          label: 'common.cancel'.tr(),
+                          height: AppSizes.buttonHeightSm,
+                          onPressed: _isSaving ? null : _cancel,
+                        ),
+                      ),
+                      AppSpacing.hMd,
+                      Expanded(
+                        flex: 2,
+                        child: AppPrimaryButton(
+                          label: 'card_form.save_card'.tr(),
+                          height: AppSizes.buttonHeightSm,
+                          isLoading: _isSaving,
+                          onPressed: () => _save(addAnother: false),
+                        ),
+                      ),
+                    ],
                   ),
                   AppSpacing.vSm,
                   AppSecondaryButton(
                     label: 'card_form.save_and_add'.tr(),
+                    height: AppSizes.buttonHeightSm,
                     onPressed: _isSaving ? null : () => _save(addAnother: true),
                   ),
                 ],
