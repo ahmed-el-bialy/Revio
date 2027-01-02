@@ -48,9 +48,11 @@ class AppRouter {
                       ? state.extra as StudyRouteArgs
                       : null;
                   return StudyScreen(
+                    key: ValueKey('study-${args?.cardIds.join(',') ?? ''}'),
                     initialCategory: args?.initialCategory,
                     initialFavoritesOnly: args?.favoritesOnly ?? false,
                     initialDueOnly: args?.dueOnly ?? true,
+                    initialCardIds: args?.cardIds ?? const [],
                   );
                 },
               ),

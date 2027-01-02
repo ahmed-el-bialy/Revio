@@ -15,8 +15,12 @@ class StudyCubit extends Cubit<StudyState> {
     Set<String>? initialCategories,
     bool initialFavoritesOnly = false,
     bool initialDueOnly = true,
+    List<String>? initialCardIds,
   }) : _fsrsRepo = fsrsRepo ?? FsrsRepo(),
        _random = random ?? Random(),
+       _initialCardIds = initialCardIds == null || initialCardIds.isEmpty
+           ? const <String>{}
+           : Set<String>.unmodifiable(initialCardIds),
        super(
          StudyState(
            selectedCategories: initialCategories ?? const {'All'},
@@ -27,6 +31,7 @@ class StudyCubit extends Cubit<StudyState> {
 
   final FsrsRepo _fsrsRepo;
   final Random _random;
+  final Set<String> _initialCardIds;
   List<CardModel> _allCards = const [];
 
   FsrsRepo get fsrsRepo => _fsrsRepo;
@@ -57,6 +62,9 @@ class StudyCubit extends Cubit<StudyState> {
         !state.selectedCategories.contains('All');
 
     return source.where((card) {
+      if (_initialCardIds.isNotEmpty && !_initialCardIds.contains(card.id)) {
+        return false;
+      }
       if (state.onlyFavorites && !(card.isFavorite ?? false)) return false;
       if (filterByCategory) {
         final cat = (card.category == null || card.category!.isEmpty)

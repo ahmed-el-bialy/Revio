@@ -57,6 +57,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 wrongCount: state.wrongCount,
                 mode: state.quizMode,
                 topics: _lastTopics,
+                missedCards: state.missedCards,
               ),
             );
             if (!mounted) return;

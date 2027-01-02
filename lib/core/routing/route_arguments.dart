@@ -6,11 +6,13 @@ class StudyRouteArgs {
     this.initialCategory,
     this.favoritesOnly = false,
     this.dueOnly = true,
+    this.cardIds = const [],
   });
 
   final String? initialCategory;
   final bool favoritesOnly;
   final bool dueOnly;
+  final List<String> cardIds;
 }
 
 class QuizResultsArgs {

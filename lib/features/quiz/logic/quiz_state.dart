@@ -84,6 +84,7 @@ class QuizCompleted extends QuizState {
   final int skippedCount;
   final Duration timeTaken;
   final QuizMode quizMode;
+  final List<CardModel> missedCards;
 
   QuizCompleted({
     required this.totalCards,
@@ -92,6 +93,7 @@ class QuizCompleted extends QuizState {
     required this.skippedCount,
     required this.timeTaken,
     required this.quizMode,
+    this.missedCards = const [],
   });
 
   double get scorePercentage =>

@@ -29,6 +29,7 @@ class QuizCubit extends Cubit<QuizState> {
   int _skippedCount = 0;
   int _sessionId = 0;
   final List<String> _uniqueAnswers = [];
+  final List<CardModel> _missedCards = [];
 
   void _cancelPendingAdvance() {
     _advanceTimer?.cancel();
@@ -80,6 +81,7 @@ class QuizCubit extends Cubit<QuizState> {
     _cancelPendingAdvance();
     _sessionId++;
     _skippedCount = 0;
+    _missedCards.clear();
     _stopwatch = Stopwatch()..start();
 
     final shuffledCards = List<CardModel>.from(cards)..shuffle();
@@ -134,6 +136,9 @@ class QuizCubit extends Cubit<QuizState> {
 
     final updatedCardIds = Set<String>.from(currentState.answeredCardIds)
       ..add(currentCard.id);
+    if (!isCorrect) {
+      _missedCards.add(currentCard);
+    }
 
     emit(
       currentState.copyWith(
@@ -159,6 +164,7 @@ class QuizCubit extends Cubit<QuizState> {
     if (currentState.isCurrentAnswered) return;
 
     _skippedCount++;
+    _missedCards.add(currentState.currentCard);
     final updatedCardIds = Set<String>.from(currentState.answeredCardIds)
       ..add(currentState.currentCard.id);
 
@@ -229,6 +235,7 @@ class QuizCubit extends Cubit<QuizState> {
         skippedCount: _skippedCount,
         timeTaken: elapsed,
         quizMode: currentState.quizMode,
+        missedCards: List.unmodifiable(_missedCards),
       ),
     );
   }

@@ -33,11 +33,13 @@ class StudyScreen extends StatefulWidget {
     this.initialCategory,
     this.initialFavoritesOnly = false,
     this.initialDueOnly = true,
+    this.initialCardIds = const [],
   });
 
   final String? initialCategory;
   final bool initialFavoritesOnly;
   final bool initialDueOnly;
+  final List<String> initialCardIds;
 
   @override
   State<StudyScreen> createState() => _StudyScreenState();
@@ -58,6 +60,7 @@ class _StudyScreenState extends State<StudyScreen> {
       initialCategories: initialCats,
       initialFavoritesOnly: widget.initialFavoritesOnly,
       initialDueOnly: widget.initialDueOnly,
+      initialCardIds: List<String>.from(widget.initialCardIds),
     );
 
     final cardsState = context.read<GetAllCardsCubit>().state;

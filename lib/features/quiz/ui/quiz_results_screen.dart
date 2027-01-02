@@ -106,6 +106,20 @@ class QuizResultsScreen extends StatelessWidget {
                   topics: args.topics,
                 ),
                 AppSpacing.vXl,
+                if (args.missedCards.isNotEmpty) ...[
+                  AppSecondaryButton(
+                    label: 'results.review_mistakes'.tr(),
+                    icon: CupertinoIcons.exclamationmark_circle,
+                    onPressed: () => context.goNamed(
+                      RouteNames.study,
+                      extra: StudyRouteArgs(
+                        cardIds: args.missedCards.map((c) => c.id).toList(),
+                        dueOnly: false,
+                      ),
+                    ),
+                  ),
+                  AppSpacing.vSm,
+                ],
                 AppPrimaryButton(
                   label: 'results.retake'.tr(),
                   icon: CupertinoIcons.arrow_counterclockwise,

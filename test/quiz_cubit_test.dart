@@ -50,5 +50,45 @@ void main() {
       expect(state.isShuffled, isTrue);
       expect(state.cards.length, 3);
     });
+
+    test('completed quiz tracks only the card answered incorrectly', () {
+      final cubit = QuizCubit();
+      addTearDown(cubit.close);
+      cubit.emitStartQuiz([
+        _card('1', 'One'),
+        _card('2', 'Two'),
+      ], mode: QuizMode.typing);
+
+      final first = (cubit.state as QuizInProgress).currentCard;
+      cubit.emitSubmitAnswer('wrong answer');
+      cubit.emitAdvanceNext();
+
+      final second = (cubit.state as QuizInProgress).currentCard;
+      cubit.emitSubmitAnswer(second.back);
+      cubit.emitAdvanceNext();
+
+      final completed = cubit.state as QuizCompleted;
+      expect(completed.missedCards.map((card) => card.id), [first.id]);
+    });
+
+    test('completed quiz tracks skipped cards as missed', () {
+      final cubit = QuizCubit();
+      addTearDown(cubit.close);
+      cubit.emitStartQuiz([
+        _card('1', 'One'),
+        _card('2', 'Two'),
+      ], mode: QuizMode.typing);
+
+      final skipped = (cubit.state as QuizInProgress).currentCard;
+      cubit.emitSkipCard();
+      cubit.emitAdvanceNext();
+
+      final second = (cubit.state as QuizInProgress).currentCard;
+      cubit.emitSubmitAnswer(second.back);
+      cubit.emitAdvanceNext();
+
+      final completed = cubit.state as QuizCompleted;
+      expect(completed.missedCards.map((card) => card.id), [skipped.id]);
+    });
   });
 }
