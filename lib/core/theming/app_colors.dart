@@ -22,6 +22,9 @@ class AppColors {
   static const Color darkSuccess = Color(0xFF34D399);
   static const Color darkWarning = Color(0xFFFBBF24);
   static const Color darkError = Color(0xFFF87171);
+  static const Color darkOnDanger = Color(0xFF2A0B0B);
+  static const Color darkFavorite = Color(0xFFFB7185);
+  static const Color darkFavoriteSoft = Color(0x24FB7185);
 
   // ── Light Palette (soft paper / crisp ink) ─────────────────────────────────
   static const Color lightScaffold = Color(0xFFF5F7FA);
@@ -38,6 +41,9 @@ class AppColors {
   static const Color lightSuccess = Color(0xFF059669);
   static const Color lightWarning = Color(0xFFD97706);
   static const Color lightError = Color(0xFFDC2626);
+  static const Color lightOnDanger = Color(0xFFFFFFFF);
+  static const Color lightFavorite = Color(0xFFE11D48);
+  static const Color lightFavoriteSoft = Color(0x1AE11D48);
 
   // ── Comprehensive Compatibility Aliases ───────────────────────────────────
   static const Color darkBackground = Color(0xFF0C1017);
@@ -58,21 +64,59 @@ class AppColors {
   static const Color indigoAccent = Color(0xFF8B5CF6);
 
   // ── Small dot indicators only (6–8px) ──────────────────────────────────────
+  // Each built-in topic gets its own hue family, tuned for dark and light
+  // surfaces so nearby topics never collapse into the same blue.
+  static const Map<String, ({Color light, Color dark})> _topicPalettes = {
+    'Science': (light: Color(0xFF0891B2), dark: Color(0xFF22D3EE)),
+    'Math': (light: Color(0xFF4F46E5), dark: Color(0xFF818CF8)),
+    'Language': (light: Color(0xFFD97706), dark: Color(0xFFFBBF24)),
+    'History': (light: Color(0xFFE11D48), dark: Color(0xFFFB7185)),
+    'Geography': (light: Color(0xFF059669), dark: Color(0xFF34D399)),
+    'Technology': (light: Color(0xFF7C3AED), dark: Color(0xFFA78BFA)),
+    'General': (light: Color(0xFF64748B), dark: Color(0xFF94A3B8)),
+    'No Topic': (light: Color(0xFF94A3B8), dark: Color(0xFF64748B)),
+  };
+
+  // Additional hues reserved for user-created topics, picked deterministically.
+  static const List<({Color light, Color dark})> _customTopicPalettes = [
+    (light: Color(0xFF0D9488), dark: Color(0xFF2DD4BF)),
+    (light: Color(0xFFEA580C), dark: Color(0xFFFB923C)),
+    (light: Color(0xFFC026D3), dark: Color(0xFFE879F9)),
+    (light: Color(0xFF65A30D), dark: Color(0xFFA3E635)),
+    (light: Color(0xFF2563EB), dark: Color(0xFF60A5FA)),
+    (light: Color(0xFFDB2777), dark: Color(0xFFF472B6)),
+  ];
+
+  // Compatibility map (dark palette values) for callers that inspect tokens.
   static const Map<String, Color> categoryDotColors = {
-    'Science': Color(0xFF0EA5E9),
-    'Math': Color(0xFF6366F1),
-    'Language': Color(0xFF3B82F6),
-    'History': Color(0xFFEC4899),
-    'Geography': Color(0xFF8B5CF6),
-    'Technology': Color(0xFF10B981),
-    'General': Color(0xFF64748B),
+    'Science': Color(0xFF22D3EE),
+    'Math': Color(0xFF818CF8),
+    'Language': Color(0xFFFBBF24),
+    'History': Color(0xFFFB7185),
+    'Geography': Color(0xFF34D399),
+    'Technology': Color(0xFFA78BFA),
+    'General': Color(0xFF94A3B8),
     'No Topic': Color(0xFF64748B),
   };
 
   static const Map<String, Color> categoryColors = categoryDotColors;
 
-  static Color dotForCategory(String? category, Color fallback) {
-    if (category == null || category.isEmpty) return fallback;
-    return categoryDotColors[category] ?? fallback;
+  /// Theme-aware indicator color for a built-in or custom topic.
+  static Color dotForCategory(
+    String? category,
+    Color fallback, {
+    bool isDark = true,
+  }) {
+    if (category == null) return fallback;
+    final name = category.trim();
+    if (name.isEmpty) return fallback;
+    final palette = _topicPalettes[name];
+    if (palette != null) return isDark ? palette.dark : palette.light;
+    var hash = 0;
+    for (final unit in name.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    final custom = _customTopicPalettes[hash % _customTopicPalettes.length];
+    return isDark ? custom.dark : custom.light;
   }
 }

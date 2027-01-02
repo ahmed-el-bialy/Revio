@@ -87,10 +87,19 @@ class FlashcardFormFields extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
             children: [
-              Icon(
-                isFavorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                size: AppSizes.iconSm,
-                color: isFavorite ? colors.accent : colors.textSecondary,
+              Container(
+                width: AppSizes.minTapTarget,
+                height: AppSizes.minTapTarget,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isFavorite ? colors.favoriteSoft : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                ),
+                child: Icon(
+                  isFavorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                  size: AppSizes.iconSm,
+                  color: isFavorite ? colors.favorite : colors.textSecondary,
+                ),
               ),
               AppSpacing.hMd,
               Expanded(

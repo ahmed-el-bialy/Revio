@@ -34,20 +34,13 @@ class AppDrawer extends StatelessWidget {
               padding: EdgeInsetsDirectional.fromSTEB(20.w, 20.h, 20.w, 16.h),
               child: Row(
                 children: [
-                  Container(
-                    width: 40.r,
-                    height: 40.r,
-                    decoration: BoxDecoration(
-                      color: colors.accentSoft,
-                      borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-                      border: Border.all(
-                        color: colors.accent.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Icon(
-                      CupertinoIcons.layers_alt_fill,
-                      color: colors.accent,
-                      size: 20.sp,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                    child: Image.asset(
+                      'assets/images/lunch_icon.png',
+                      width: 40.r,
+                      height: 40.r,
+                      fit: BoxFit.cover,
                     ),
                   ),
                   AppSpacing.hMd,

@@ -5,11 +5,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helpers/topic_localizer.dart';
-import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/theming/app_text_styles.dart';
 import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_action_icon_button.dart';
 import '../../../cards/data/models/card_model.dart';
 
 class StudyFlashCard extends StatelessWidget {
@@ -98,7 +98,7 @@ class _CardFaceView extends StatelessWidget {
     final colors = context.colors;
     final hasHint = (card.hint ?? '').trim().isNotEmpty;
     final isFav = card.isFavorite ?? false;
-    final dotColor = AppColors.dotForCategory(card.category, colors.accent);
+    final dotColor = context.topicColor(card.category);
 
     return Container(
       width: double.infinity,
@@ -157,14 +157,14 @@ class _CardFaceView extends StatelessWidget {
                 ),
               ),
               AppSpacing.hXs,
-              IconButton(
+              AppActionIconButton(
                 onPressed: onToggleFavorite,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                  size: AppSizes.iconSm,
-                  color: isFav ? colors.accent : colors.textMuted,
-                ),
+                tooltip: isFav
+                    ? 'common.remove_from_favorites'.tr()
+                    : 'common.add_to_favorites'.tr(),
+                color: isFav ? colors.favorite : colors.textSecondary,
+                backgroundColor: isFav ? colors.favoriteSoft : null,
+                icon: isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
               ),
             ],
           ),

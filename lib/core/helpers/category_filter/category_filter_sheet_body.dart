@@ -3,7 +3,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../features/cards/data/models/card_model.dart';
-import '../../theming/app_colors.dart';
 import '../../theming/app_spacing.dart';
 import '../../theming/app_text_styles.dart';
 import '../../theming/app_theme_extension.dart';
@@ -171,7 +170,7 @@ class _CategoryFilterSheetBodyState extends State<CategoryFilterSheetBody> {
                   label: localizeTopic(cat),
                   dotColor: cat == 'All'
                       ? colors.accent
-                      : AppColors.dotForCategory(cat, colors.accent),
+                      : context.topicColor(cat),
                   count: _countFor(cat),
                   isSelected: _selected.contains(cat),
                   onTap: () => _toggleCategory(cat),

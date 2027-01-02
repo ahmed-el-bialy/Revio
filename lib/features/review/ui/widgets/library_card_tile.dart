@@ -1,13 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helpers/topic_localizer.dart';
-import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/theming/app_text_styles.dart';
 import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_action_icon_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../cards/data/models/card_model.dart';
 
@@ -29,7 +29,7 @@ class LibraryCardTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isFav = card.isFavorite ?? false;
-    final dotColor = AppColors.dotForCategory(card.category, colors.accent);
+    final dotColor = context.topicColor(card.category);
 
     return AppCard(
       onTap: onTap,
@@ -59,27 +59,20 @@ class LibraryCardTile extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
+              AppActionIconButton(
                 onPressed: onToggleFavorite,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(),
-                padding: EdgeInsets.all(6.r),
-                icon: Icon(
-                  isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
-                  size: AppSizes.iconSm,
-                  color: isFav ? colors.accent : colors.textMuted,
-                ),
+                tooltip: isFav
+                    ? 'common.remove_from_favorites'.tr()
+                    : 'common.add_to_favorites'.tr(),
+                color: isFav ? colors.favorite : colors.textSecondary,
+                backgroundColor: isFav ? colors.favoriteSoft : null,
+                icon: isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
               ),
-              IconButton(
+              AppActionIconButton(
                 onPressed: onDelete,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(),
-                padding: EdgeInsets.all(6.r),
-                icon: Icon(
-                  CupertinoIcons.trash,
-                  size: AppSizes.iconXs + 2,
-                  color: colors.textMuted,
-                ),
+                tooltip: 'common.delete'.tr(),
+                color: colors.error,
+                icon: CupertinoIcons.trash,
               ),
             ],
           ),

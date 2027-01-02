@@ -21,6 +21,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
     required this.success,
     required this.warning,
     required this.error,
+    required this.onDanger,
+    required this.favorite,
+    required this.favoriteSoft,
   });
 
   final Color scaffoldBg;
@@ -37,6 +40,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
   final Color success;
   final Color warning;
   final Color error;
+  final Color onDanger;
+  final Color favorite;
+  final Color favoriteSoft;
 
   static const AppThemeExtension dark = AppThemeExtension(
     scaffoldBg: AppColors.darkScaffold,
@@ -53,6 +59,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
     success: AppColors.darkSuccess,
     warning: AppColors.darkWarning,
     error: AppColors.darkError,
+    onDanger: AppColors.darkOnDanger,
+    favorite: AppColors.darkFavorite,
+    favoriteSoft: AppColors.darkFavoriteSoft,
   );
 
   static const AppThemeExtension light = AppThemeExtension(
@@ -70,6 +79,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
     success: AppColors.lightSuccess,
     warning: AppColors.lightWarning,
     error: AppColors.lightError,
+    onDanger: AppColors.lightOnDanger,
+    favorite: AppColors.lightFavorite,
+    favoriteSoft: AppColors.lightFavoriteSoft,
   );
 
   @override
@@ -88,6 +100,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
     Color? success,
     Color? warning,
     Color? error,
+    Color? onDanger,
+    Color? favorite,
+    Color? favoriteSoft,
   }) {
     return AppThemeExtension(
       scaffoldBg: scaffoldBg ?? this.scaffoldBg,
@@ -104,6 +119,9 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
       success: success ?? this.success,
       warning: warning ?? this.warning,
       error: error ?? this.error,
+      onDanger: onDanger ?? this.onDanger,
+      favorite: favorite ?? this.favorite,
+      favoriteSoft: favoriteSoft ?? this.favoriteSoft,
     );
   }
 
@@ -131,6 +149,10 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
       success: Color.lerp(success, other.success, t) ?? success,
       warning: Color.lerp(warning, other.warning, t) ?? warning,
       error: Color.lerp(error, other.error, t) ?? error,
+      onDanger: Color.lerp(onDanger, other.onDanger, t) ?? onDanger,
+      favorite: Color.lerp(favorite, other.favorite, t) ?? favorite,
+      favoriteSoft:
+          Color.lerp(favoriteSoft, other.favoriteSoft, t) ?? favoriteSoft,
     );
   }
 }
@@ -141,4 +163,11 @@ extension AppThemeExtensionX on BuildContext {
 
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
   bool get isRtl => Directionality.of(this) == TextDirection.rtl;
+
+  Color topicColor(String? category, {Color? fallback}) =>
+      AppColors.dotForCategory(
+        category,
+        fallback ?? colors.accent,
+        isDark: isDarkMode,
+      );
 }

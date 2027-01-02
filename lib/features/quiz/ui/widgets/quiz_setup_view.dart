@@ -196,14 +196,27 @@ class _QuizSetupViewState extends State<QuizSetupView> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        _favoritesOnly
-                            ? CupertinoIcons.heart_fill
-                            : CupertinoIcons.heart,
-                        size: AppSizes.iconSm,
-                        color: _favoritesOnly
-                            ? colors.accent
-                            : colors.textSecondary,
+                      Container(
+                        width: AppSizes.minTapTarget,
+                        height: AppSizes.minTapTarget,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _favoritesOnly
+                              ? colors.favoriteSoft
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusMd,
+                          ),
+                        ),
+                        child: Icon(
+                          _favoritesOnly
+                              ? CupertinoIcons.heart_fill
+                              : CupertinoIcons.heart,
+                          size: AppSizes.iconSm,
+                          color: _favoritesOnly
+                              ? colors.favorite
+                              : colors.textSecondary,
+                        ),
                       ),
                       AppSpacing.hMd,
                       Expanded(
@@ -234,6 +247,7 @@ class _QuizSetupViewState extends State<QuizSetupView> {
                 AppPrimaryButton(
                   label: 'quiz.start_button'.tr(),
                   icon: CupertinoIcons.play_fill,
+                  height: AppSizes.buttonHeight,
                   onPressed: _handleStart,
                 ),
               ],

@@ -1,14 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helpers/topic_localizer.dart';
-import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/theming/app_text_styles.dart';
 import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_action_icon_button.dart';
 import '../../../../core/widgets/app_card.dart';
 
 class GenreCardItem extends StatelessWidget {
@@ -32,7 +31,7 @@ class GenreCardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final dotColor = AppColors.dotForCategory(category, colors.accent);
+    final dotColor = context.topicColor(category);
     final countText = cardCount == 1
         ? 'common.card_singular'.tr()
         : 'common.cards_count'.tr(args: ['$cardCount']);
@@ -62,25 +61,17 @@ class GenreCardItem extends StatelessWidget {
             ),
           ),
           if (!isSystemDefault) ...[
-            IconButton(
+            AppActionIconButton(
               onPressed: onRename,
               tooltip: 'common.rename'.tr(),
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                CupertinoIcons.pencil,
-                size: AppSizes.iconSm,
-                color: colors.textSecondary,
-              ),
+              color: colors.textSecondary,
+              icon: CupertinoIcons.pencil,
             ),
-            IconButton(
+            AppActionIconButton(
               onPressed: onDelete,
               tooltip: 'common.delete'.tr(),
-              visualDensity: VisualDensity.compact,
-              icon: Icon(
-                CupertinoIcons.trash,
-                size: AppSizes.iconXs + 2,
-                color: colors.textMuted,
-              ),
+              color: colors.error,
+              icon: CupertinoIcons.trash,
             ),
           ] else
             Padding(

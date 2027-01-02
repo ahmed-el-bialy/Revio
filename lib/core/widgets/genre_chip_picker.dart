@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../helpers/category_manager.dart';
 import '../helpers/topic_localizer.dart';
-import '../theming/app_colors.dart';
 import '../theming/app_sizes.dart';
 import '../theming/app_spacing.dart';
 import '../theming/app_text_styles.dart';
@@ -67,7 +66,7 @@ class _GenreChipPickerState extends State<GenreChipPicker> {
         for (final cat in categories)
           _TopicChip(
             label: localizeTopic(cat),
-            dotColor: AppColors.dotForCategory(cat, colors.accent),
+            dotColor: context.topicColor(cat),
             isSelected: widget.selectedCategory == cat,
             onTap: () => widget.onSelected(cat),
           ),

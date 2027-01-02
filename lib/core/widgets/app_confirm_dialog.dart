@@ -79,7 +79,7 @@ class AppConfirmDialog extends StatelessWidget {
                         ? colors.error
                         : colors.accent,
                     foregroundColor: isDestructive
-                        ? Colors.white
+                        ? colors.onDanger
                         : colors.onAccent,
                     onPressed: () => Navigator.of(context).pop(true),
                   ),
