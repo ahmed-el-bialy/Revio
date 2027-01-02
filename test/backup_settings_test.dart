@@ -14,11 +14,13 @@ import 'support/test_app.dart';
 
 class _FakeShareGateway implements BackupShareGateway {
   String? lastJson;
+  String? lastSubject;
   bool result = true;
 
   @override
-  Future<bool> shareBackup(String json) async {
+  Future<bool> shareBackup(String json, {required String subject}) async {
     lastJson = json;
+    lastSubject = subject;
     return result;
   }
 }

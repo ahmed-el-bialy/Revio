@@ -8,6 +8,7 @@ import '../../../../core/theming/app_text_styles.dart';
 import '../../../../core/theming/app_theme_extension.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../quiz/data/models/quiz_result_model.dart';
+import '../../../quiz/ui/helpers/quiz_mode_label.dart';
 
 class HomeRecentQuizCard extends StatelessWidget {
   const HomeRecentQuizCard({
@@ -63,7 +64,10 @@ class HomeRecentQuizCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(result.modeName, style: AppTextStyles.subtitle(context)),
+                Text(
+                  localizedQuizModeName(result.modeName),
+                  style: AppTextStyles.subtitle(context),
+                ),
                 AppSpacing.vXs,
                 Text(
                   '${'home.score_summary'.tr(args: ['${result.correctCount}', '${result.totalCards}'])} · $dateStr',

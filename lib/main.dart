@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/app_cubit/app_cubit.dart';
 import 'core/constants/app_constants.dart';
+import 'core/localization/locale_transition.dart';
 import 'core/routing/app_router.dart';
 import 'core/theming/app_themes.dart';
 import 'features/cards/data/models/card_model.dart';
@@ -26,14 +27,16 @@ Future<void> main() async {
   await Hive.initFlutter();
   Hive.registerAdapters();
   await _openHiveBoxes();
+  final appCubit = AppCubit();
 
   runApp(
     EasyLocalization(
       supportedLocales: const [Locale('en'), Locale('ar')],
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
-      saveLocale: true,
-      child: const Revio(),
+      // Language is owned by AppCubit/Hive, including the "follow system" mode.
+      saveLocale: false,
+      child: Revio(appCubit: appCubit),
     ),
   );
 }
@@ -61,7 +64,9 @@ Future<void> _safeOpenBox<T>(String boxName) async {
 }
 
 class Revio extends StatelessWidget {
-  const Revio({super.key});
+  const Revio({super.key, required this.appCubit});
+
+  final AppCubit appCubit;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +77,7 @@ class Revio extends StatelessWidget {
       builder: (_, _) {
         return MultiBlocProvider(
           providers: [
-            BlocProvider<AppCubit>(create: (_) => AppCubit()),
+            BlocProvider<AppCubit>.value(value: appCubit),
             BlocProvider<GetAllCardsCubit>(
               create: (_) => GetAllCardsCubit(CardsRepo())..fetchAllCards(),
             ),
@@ -95,6 +100,8 @@ class Revio extends StatelessWidget {
                 ],
                 supportedLocales: context.supportedLocales,
                 locale: context.locale,
+                builder: (context, child) =>
+                    LocaleTransition(child: child ?? const SizedBox.shrink()),
               );
             },
           ),

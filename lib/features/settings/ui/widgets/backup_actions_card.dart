@@ -55,7 +55,10 @@ class _BackupActionsCardState extends State<BackupActionsCard> {
     setState(() => _busy = true);
     try {
       final json = await widget.repository.exportBackup();
-      final shared = await widget.shareGateway.shareBackup(json);
+      final shared = await widget.shareGateway.shareBackup(
+        json,
+        subject: 'settings.share_subject'.tr(),
+      );
       if (!mounted) return;
       if (shared) {
         SnackBarHelper.showSuccess(context, 'settings.share_success'.tr());

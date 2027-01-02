@@ -44,7 +44,9 @@
     "next": "Next",
     "previous": "Previous",
     "clear": "Clear",
-    "no_topic": "No Topic"
+    "no_topic": "No Topic",
+    "add_to_favorites": "Add to favorites",
+    "remove_from_favorites": "Remove from favorites"
   },
   "topics": {
     "all": "All",
@@ -103,7 +105,7 @@
     "hint": "Hint",
     "show_hint": "Show hint",
     "tap_to_flip": "Tap card to reveal answer",
-    "rate_prompt": "How well did you recall this?",
+    "rate_prompt": "How well did you remember the answer?",
     "again": "Again",
     "hard": "Hard",
     "good": "Good",
@@ -136,7 +138,7 @@
     "favorites_only": "Favorites only",
     "favorites_only_desc": "{} starred cards available",
     "start_button": "Start quiz",
-    "not_enough_mcq": "Add at least 4 matching cards for multiple choice.",
+    "not_enough_mcq": "Add at least 3 matching cards for multiple choice.",
     "not_enough_typing": "Add at least 1 matching card to start.",
     "question_of": "Question {} of {}",
     "type_answer_hint": "Type your answer",
@@ -253,6 +255,8 @@
     "backup_error_corrupt": "Backup checksum check failed",
     "backup_error_newer_version": "This backup was created by a newer app version",
     "backup_error_malformed": "Backup data is incomplete or invalid",
-    "backup_error_write_failed": "Could not save the restored data"
+    "backup_error_write_failed": "Could not save the restored data",
+    "lang_system": "System",
+    "share_subject": "Revio backup"
   }
 }

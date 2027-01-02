@@ -44,7 +44,9 @@
     "next": "التالي",
     "previous": "السابق",
     "clear": "مسح",
-    "no_topic": "بدون موضوع"
+    "no_topic": "بدون موضوع",
+    "add_to_favorites": "إضافة إلى المفضلة",
+    "remove_from_favorites": "إزالة من المفضلة"
   },
   "topics": {
     "all": "الكل",
@@ -103,7 +105,7 @@
     "hint": "تلميح",
     "show_hint": "إظهار التلميح",
     "tap_to_flip": "اضغط على البطاقة لإظهار الإجابة",
-    "rate_prompt": "ما مدى سهولة التذكر؟",
+    "rate_prompt": "كيف كان استرجاعك للإجابة؟",
     "again": "مرة أخرى",
     "hard": "صعب",
     "good": "جيد",
@@ -136,7 +138,7 @@
     "favorites_only": "المفضلة فقط",
     "favorites_only_desc": "{} بطاقة مميزة متاحة",
     "start_button": "بدء الاختبار",
-    "not_enough_mcq": "أضف 4 بطاقات على الأقل للاختيار من متعدد.",
+    "not_enough_mcq": "أضف 3 بطاقات مطابقة على الأقل للاختيار من متعدد.",
     "not_enough_typing": "أضف بطاقة واحدة على الأقل للبدء.",
     "question_of": "السؤال {} من {}",
     "type_answer_hint": "اكتب إجابتك",
@@ -253,6 +255,8 @@
     "backup_error_corrupt": "فشل التحقق من سلامة النسخة الاحتياطية",
     "backup_error_newer_version": "هذه النسخة أُنشئت بإصدار أحدث من التطبيق",
     "backup_error_malformed": "بيانات النسخة الاحتياطية غير مكتملة أو غير صالحة",
-    "backup_error_write_failed": "تعذّر حفظ البيانات المسترجعة"
+    "backup_error_write_failed": "تعذّر حفظ البيانات المسترجعة",
+    "lang_system": "النظام",
+    "share_subject": "نسخة Revio الاحتياطية"
   }
 }

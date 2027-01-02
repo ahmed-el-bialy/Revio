@@ -36,17 +36,30 @@ void main() {
     expect(cubit.state.dailyGoal, 20);
   });
 
-  test('reads persisted theme mode and daily goal', () async {
+  test('reads persisted theme, language, and daily goal', () async {
     final box = await openBox();
     addTearDown(box.close);
     await box.put(AppConstants.themeModeKey, 'system');
+    await box.put(AppConstants.languageModeKey, 'ar');
     await box.put(AppConstants.dailyGoalKey, 30);
 
     final cubit = AppCubit(settingsBox: box);
     addTearDown(cubit.close);
 
     expect(cubit.state.themeMode, ThemeMode.system);
+    expect(cubit.state.languageMode, AppLanguageMode.arabic);
     expect(cubit.state.dailyGoal, 30);
+  });
+
+  test('unknown language preference falls back to system', () async {
+    final box = await openBox();
+    addTearDown(box.close);
+    await box.put(AppConstants.languageModeKey, 'fr');
+
+    final cubit = AppCubit(settingsBox: box);
+    addTearDown(cubit.close);
+
+    expect(cubit.state.languageMode, AppLanguageMode.system);
   });
 
   test('invalid persisted daily goal falls back to default', () async {
@@ -70,6 +83,21 @@ void main() {
 
     expect(cubit.state.themeMode, ThemeMode.system);
     expect(box.get(AppConstants.themeModeKey), 'system');
+  });
+
+  test('setLanguageMode persists the selected preference', () async {
+    final box = await openBox();
+    addTearDown(box.close);
+    final cubit = AppCubit(settingsBox: box);
+    addTearDown(cubit.close);
+
+    await cubit.setLanguageMode(AppLanguageMode.english);
+    expect(cubit.state.languageMode, AppLanguageMode.english);
+    expect(box.get(AppConstants.languageModeKey), 'en');
+
+    await cubit.setLanguageMode(AppLanguageMode.system);
+    expect(cubit.state.languageMode, AppLanguageMode.system);
+    expect(box.get(AppConstants.languageModeKey), 'system');
   });
 
   test('setDailyGoal persists valid values and rejects invalid ones', () async {

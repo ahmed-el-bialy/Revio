@@ -14,6 +14,7 @@ class AppCubit extends Cubit<AppState> {
       super(
         AppState(
           themeMode: _readInitialTheme(settingsBox),
+          languageMode: _readInitialLanguage(settingsBox),
           dailyGoal: _readInitialDailyGoal(settingsBox),
         ),
       );
@@ -46,6 +47,11 @@ class AppCubit extends Cubit<AppState> {
     };
   }
 
+  static AppLanguageMode _readInitialLanguage(Box<dynamic>? box) {
+    final raw = _resolveBox(box)?.get(AppConstants.languageModeKey) as String?;
+    return AppLanguageMode.fromStorage(raw);
+  }
+
   static int _readInitialDailyGoal(Box<dynamic>? box) {
     final raw = _resolveBox(box)?.get(AppConstants.dailyGoalKey);
     final value = raw is num ? raw.toInt() : null;
@@ -63,6 +69,11 @@ class AppCubit extends Cubit<AppState> {
     };
     emit(state.copyWith(themeMode: mode));
     await _box?.put(AppConstants.themeModeKey, serialized);
+  }
+
+  Future<void> setLanguageMode(AppLanguageMode mode) async {
+    emit(state.copyWith(languageMode: mode));
+    await _box?.put(AppConstants.languageModeKey, mode.storageValue);
   }
 
   Future<void> setDailyGoal(int goal) async {

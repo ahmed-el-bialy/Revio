@@ -14,6 +14,7 @@ class AppConstants {
 
   // Settings keys
   static const String themeModeKey = 'theme_mode';
+  static const String languageModeKey = 'language_mode';
   static const String dailyGoalKey = 'daily_goal';
   static const int defaultDailyGoal = 20;
   static const List<int> dailyGoalOptions = [10, 20, 30, 50];
