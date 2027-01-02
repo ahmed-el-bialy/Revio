@@ -13,18 +13,38 @@ class CardModelAdapter extends TypeAdapter<CardModel> {
   @override
   CardModel read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0, field1, field2, field3, field4, field5, field6, field7;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return CardModel(
-      id: fields[0] as String,
-      category: fields[1] as String?,
-      front: fields[2] as String,
-      hint: fields[3] as String?,
-      back: fields[4] as String,
-      isFavorite: fields[5] as bool?,
-      difficulty: (fields[6] as num?)?.toInt(),
-      createdAt: fields[7] as DateTime?,
+      id: field0 as String,
+      category: field1 as String?,
+      front: field2 as String,
+      hint: field3 as String?,
+      back: field4 as String,
+      isFavorite: field5 as bool?,
+      difficulty: (field6 as num?)?.toInt(),
+      createdAt: field7 as DateTime?,
     );
   }
 

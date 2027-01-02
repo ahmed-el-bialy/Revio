@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
@@ -35,7 +34,10 @@ class HomeRecentQuizCard extends StatelessWidget {
 
     return AppCard(
       onTap: onTap,
-      padding: EdgeInsetsDirectional.symmetric(horizontal: 16.w, vertical: 14.h),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: 16.w,
+        vertical: 14.h,
+      ),
       child: Row(
         children: [
           Container(
@@ -61,10 +63,7 @@ class HomeRecentQuizCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  result.modeName,
-                  style: AppTextStyles.subtitle(context),
-                ),
+                Text(result.modeName, style: AppTextStyles.subtitle(context)),
                 AppSpacing.vXs,
                 Text(
                   '${'home.score_summary'.tr(args: ['${result.correctCount}', '${result.totalCards}'])} · $dateStr',

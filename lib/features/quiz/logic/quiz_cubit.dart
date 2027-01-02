@@ -16,9 +16,9 @@ class QuizCubit extends Cubit<QuizState> {
     QuizHistoryRepo? historyRepo,
     FsrsRepo? fsrsRepo,
     this.onQuizSaved,
-  })  : _historyRepo = historyRepo ?? QuizHistoryRepo(),
-        _fsrsRepo = fsrsRepo ?? FsrsRepo(),
-        super(QuizTopicSelection());
+  }) : _historyRepo = historyRepo ?? QuizHistoryRepo(),
+       _fsrsRepo = fsrsRepo ?? FsrsRepo(),
+       super(QuizTopicSelection());
 
   final QuizHistoryRepo _historyRepo;
   final FsrsRepo _fsrsRepo;
@@ -112,8 +112,7 @@ class QuizCubit extends Cubit<QuizState> {
     if (cards.isEmpty) return [];
     final correctAnswer = cards[currentIndex].back.trim();
     final otherAnswers =
-        _uniqueAnswers.where((ans) => ans != correctAnswer).toList()
-          ..shuffle();
+        _uniqueAnswers.where((ans) => ans != correctAnswer).toList()..shuffle();
     final options = [correctAnswer, ...otherAnswers.take(3)]..shuffle();
     return options;
   }
@@ -138,10 +137,12 @@ class QuizCubit extends Cubit<QuizState> {
 
     emit(
       currentState.copyWith(
-        correctCount:
-            isCorrect ? currentState.correctCount + 1 : currentState.correctCount,
-        wrongCount:
-            isCorrect ? currentState.wrongCount : currentState.wrongCount + 1,
+        correctCount: isCorrect
+            ? currentState.correctCount + 1
+            : currentState.correctCount,
+        wrongCount: isCorrect
+            ? currentState.wrongCount
+            : currentState.wrongCount + 1,
         answeredCardIds: updatedCardIds,
         selectedOption: selectedOption,
         showCorrectAnswer: !isCorrect,
@@ -205,18 +206,20 @@ class QuizCubit extends Cubit<QuizState> {
         ? 'Multiple Choice'
         : 'Smart Typing';
 
-    unawaited(_persistResult(
-      QuizResultModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        modeName: modeName,
-        totalCards: currentState.cards.length,
-        correctCount: currentState.correctCount,
-        wrongCount: currentState.wrongCount,
-        skippedCount: _skippedCount,
-        timeTakenSeconds: elapsed.inSeconds,
-        timestamp: DateTime.now(),
+    unawaited(
+      _persistResult(
+        QuizResultModel(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          modeName: modeName,
+          totalCards: currentState.cards.length,
+          correctCount: currentState.correctCount,
+          wrongCount: currentState.wrongCount,
+          skippedCount: _skippedCount,
+          timeTakenSeconds: elapsed.inSeconds,
+          timestamp: DateTime.now(),
+        ),
       ),
-    ));
+    );
 
     emit(
       QuizCompleted(

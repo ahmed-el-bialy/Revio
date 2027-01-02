@@ -7,15 +7,11 @@ import 'app_theme_extension.dart';
 class AppThemes {
   const AppThemes._();
 
-  static ThemeData get darkTheme => _buildTheme(
-        brightness: Brightness.dark,
-        ext: AppThemeExtension.dark,
-      );
+  static ThemeData get darkTheme =>
+      _buildTheme(brightness: Brightness.dark, ext: AppThemeExtension.dark);
 
-  static ThemeData get lightTheme => _buildTheme(
-        brightness: Brightness.light,
-        ext: AppThemeExtension.light,
-      );
+  static ThemeData get lightTheme =>
+      _buildTheme(brightness: Brightness.light, ext: AppThemeExtension.light);
 
   static ThemeData _buildTheme({
     required Brightness brightness,
@@ -49,10 +45,8 @@ class AppThemes {
       scaffoldBackgroundColor: ext.scaffoldBg,
       canvasColor: ext.surface,
       dividerColor: ext.hairline,
-      textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(baseTextTheme).apply(
-        bodyColor: ext.textPrimary,
-        displayColor: ext.textPrimary,
-      ),
+      textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(baseTextTheme)
+          .apply(bodyColor: ext.textPrimary, displayColor: ext.textPrimary),
       extensions: [ext],
       appBarTheme: AppBarTheme(
         backgroundColor: ext.scaffoldBg,
@@ -93,7 +87,9 @@ class AppThemes {
         elevation: 0,
         modalBackgroundColor: ext.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusXl)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppSizes.radiusXl),
+          ),
         ),
       ),
       drawerTheme: DrawerThemeData(
@@ -132,14 +128,23 @@ class AppThemes {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: ext.elevatedSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-          borderSide: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
+          borderSide: BorderSide(
+            color: ext.hairline,
+            width: AppSizes.hairlineWidth,
+          ),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-          borderSide: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
+          borderSide: BorderSide(
+            color: ext.hairline,
+            width: AppSizes.hairlineWidth,
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),

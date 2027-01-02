@@ -50,8 +50,8 @@ class _StudyScreenState extends State<StudyScreen> {
   @override
   void initState() {
     super.initState();
-    final initialCats = (widget.initialCategory != null &&
-            widget.initialCategory!.isNotEmpty)
+    final initialCats =
+        (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)
         ? {widget.initialCategory!}
         : {'All'};
     _studyCubit = StudyCubit(
@@ -110,7 +110,10 @@ class _StudyScreenState extends State<StudyScreen> {
                       onPressed: AppShellScaffold.openDrawer,
                       icon: const Icon(CupertinoIcons.line_horizontal_3),
                     ),
-                    title: Text('study.title'.tr(), style: AppTextStyles.title(context)),
+                    title: Text(
+                      'study.title'.tr(),
+                      style: AppTextStyles.title(context),
+                    ),
                     actions: [
                       Padding(
                         padding: EdgeInsetsDirectional.only(end: 12.w),

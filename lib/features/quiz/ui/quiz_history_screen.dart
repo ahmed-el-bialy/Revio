@@ -40,7 +40,10 @@ class QuizHistoryScreen extends StatelessWidget {
       builder: (context, state) {
         return Scaffold(
           appBar: AppBar(
-            title: Text('history.title'.tr(), style: AppTextStyles.title(context)),
+            title: Text(
+              'history.title'.tr(),
+              style: AppTextStyles.title(context),
+            ),
             actions: [
               if (state.results.isNotEmpty)
                 IconButton(
@@ -96,10 +99,7 @@ class QuizHistoryScreen extends StatelessWidget {
 }
 
 class _HistoryItemTile extends StatelessWidget {
-  const _HistoryItemTile({
-    required this.result,
-    required this.onDelete,
-  });
+  const _HistoryItemTile({required this.result, required this.onDelete});
 
   final QuizResultModel result;
   final VoidCallback onDelete;
@@ -116,7 +116,10 @@ class _HistoryItemTile extends StatelessWidget {
         .format(result.timestamp);
 
     return AppCard(
-      padding: EdgeInsetsDirectional.symmetric(horizontal: 14.w, vertical: 12.h),
+      padding: EdgeInsetsDirectional.symmetric(
+        horizontal: 14.w,
+        vertical: 12.h,
+      ),
       child: Row(
         children: [
           Container(

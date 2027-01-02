@@ -28,7 +28,9 @@ class StudyProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final progress = total > 0 ? ((currentIndex + 1) / total).clamp(0.0, 1.0) : 0.0;
+    final progress = total > 0
+        ? ((currentIndex + 1) / total).clamp(0.0, 1.0)
+        : 0.0;
 
     return Column(
       children: [

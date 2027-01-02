@@ -60,8 +60,9 @@ class HomeScreen extends StatelessWidget {
               ? cardsState.cards
               : <CardModel>[];
           final totalCards = cards.length;
-          final favoritesCount =
-              cards.where((c) => c.isFavorite ?? false).length;
+          final favoritesCount = cards
+              .where((c) => c.isFavorite ?? false)
+              .length;
           final dueCards = fsrsRepo.countDue(cards);
           final reviewedToday = fsrsRepo.getTodayReviewCount();
 

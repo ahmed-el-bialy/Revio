@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
@@ -84,9 +83,12 @@ class QuizOptionsView extends StatelessWidget {
                         width: 24.r,
                         height: 24.r,
                         decoration: BoxDecoration(
-                          color: statusColor?.withValues(alpha: 0.16) ??
+                          color:
+                              statusColor?.withValues(alpha: 0.16) ??
                               colors.elevatedSurface,
-                          borderRadius: BorderRadius.circular(AppSizes.radiusXs),
+                          borderRadius: BorderRadius.circular(
+                            AppSizes.radiusXs,
+                          ),
                         ),
                         child: Center(
                           child: Text(
@@ -112,7 +114,11 @@ class QuizOptionsView extends StatelessWidget {
                       ),
                       if (statusIcon != null) ...[
                         AppSpacing.hSm,
-                        Icon(statusIcon, size: AppSizes.iconSm, color: statusColor),
+                        Icon(
+                          statusIcon,
+                          size: AppSizes.iconSm,
+                          color: statusColor,
+                        ),
                       ],
                     ],
                   ),

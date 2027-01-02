@@ -3,7 +3,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/theming/app_text_styles.dart';
 import '../../../../core/theming/app_theme_extension.dart';
@@ -22,7 +21,10 @@ class HomeDailyGoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final progress = (targetGoal > 0 ? reviewedToday / targetGoal : 0.0).clamp(0.0, 1.0);
+    final progress = (targetGoal > 0 ? reviewedToday / targetGoal : 0.0).clamp(
+      0.0,
+      1.0,
+    );
     final isCompleted = reviewedToday >= targetGoal && targetGoal > 0;
 
     return AppCard(
@@ -69,7 +71,9 @@ class HomeDailyGoalCard extends StatelessWidget {
                       style: AppTextStyles.statNumber(
                         context,
                         size: 14,
-                        color: isCompleted ? colors.success : colors.textPrimary,
+                        color: isCompleted
+                            ? colors.success
+                            : colors.textPrimary,
                       ),
                     ),
                   ],
@@ -78,7 +82,9 @@ class HomeDailyGoalCard extends StatelessWidget {
                 Text(
                   isCompleted
                       ? 'home.goal_completed'.tr()
-                      : 'home.goal_progress'.tr(args: ['$reviewedToday', '$targetGoal']),
+                      : 'home.goal_progress'.tr(
+                          args: ['$reviewedToday', '$targetGoal'],
+                        ),
                   style: AppTextStyles.caption(
                     context,
                     color: isCompleted ? colors.success : colors.textSecondary,

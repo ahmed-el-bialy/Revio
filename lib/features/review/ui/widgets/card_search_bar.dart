@@ -71,8 +71,9 @@ class CardSearchBar extends StatelessWidget {
           tooltip: 'library.filter'.tr(),
           size: 44.h,
           color: hasActiveFilter ? colors.accent : colors.textPrimary,
-          backgroundColor:
-              hasActiveFilter ? colors.accentSoft : colors.cardSurface,
+          backgroundColor: hasActiveFilter
+              ? colors.accentSoft
+              : colors.cardSurface,
           onPressed: onFilterTap,
         ),
       ],

@@ -114,8 +114,9 @@ class _AddNewCardScreenState extends State<AddNewCardScreen> {
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+              constraints: const BoxConstraints(
+                maxWidth: AppSizes.maxContentWidth,
+              ),
               child: ListView(
                 padding: EdgeInsetsDirectional.fromSTEB(
                   AppSizes.pagePadding,

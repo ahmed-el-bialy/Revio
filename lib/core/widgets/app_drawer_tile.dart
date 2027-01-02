@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../theming/app_sizes.dart';
 import '../theming/app_spacing.dart';
@@ -32,7 +31,10 @@ class AppDrawerTile extends StatelessWidget {
     return PressScaleWidget(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsetsDirectional.symmetric(horizontal: 12.w, vertical: 12.h),
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: 12.w,
+          vertical: 12.h,
+        ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),
         ),
@@ -47,7 +49,11 @@ class AppDrawerTile extends StatelessWidget {
               ),
             ),
             trailing ??
-                Icon(chevronIcon, size: AppSizes.iconXs, color: colors.textMuted),
+                Icon(
+                  chevronIcon,
+                  size: AppSizes.iconXs,
+                  color: colors.textMuted,
+                ),
           ],
         ),
       ),

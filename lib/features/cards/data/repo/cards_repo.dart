@@ -17,8 +17,11 @@ class CardsRepo {
 
   Future<List<CardModel>> getAllCards() async {
     final list = _box.values.toList();
-    list.sort((a, b) => (b.createdAt ?? DateTime(2020))
-        .compareTo(a.createdAt ?? DateTime(2020)));
+    list.sort(
+      (a, b) => (b.createdAt ?? DateTime(2020)).compareTo(
+        a.createdAt ?? DateTime(2020),
+      ),
+    );
     return list;
   }
 
@@ -50,8 +53,11 @@ class CardsRepo {
   List<CardModel> searchCards(String query) {
     final normalizedQuery = query.trim().toLowerCase();
     final list = _box.values.toList();
-    list.sort((a, b) => (b.createdAt ?? DateTime(2020))
-        .compareTo(a.createdAt ?? DateTime(2020)));
+    list.sort(
+      (a, b) => (b.createdAt ?? DateTime(2020)).compareTo(
+        a.createdAt ?? DateTime(2020),
+      ),
+    );
 
     if (normalizedQuery.isEmpty) return list;
 
@@ -67,25 +73,32 @@ class CardsRepo {
     final list = _box.values
         .where((card) => card.category == category)
         .toList();
-    list.sort((a, b) => (b.createdAt ?? DateTime(2020))
-        .compareTo(a.createdAt ?? DateTime(2020)));
+    list.sort(
+      (a, b) => (b.createdAt ?? DateTime(2020)).compareTo(
+        a.createdAt ?? DateTime(2020),
+      ),
+    );
     return list;
   }
 
   List<CardModel> getFavoriteCards() {
-    final list = _box.values
-        .where((card) => card.isFavorite == true)
-        .toList();
-    list.sort((a, b) => (b.createdAt ?? DateTime(2020))
-        .compareTo(a.createdAt ?? DateTime(2020)));
+    final list = _box.values.where((card) => card.isFavorite == true).toList();
+    list.sort(
+      (a, b) => (b.createdAt ?? DateTime(2020)).compareTo(
+        a.createdAt ?? DateTime(2020),
+      ),
+    );
     return list;
   }
 
   Stream<List<CardModel>> watchCards() async* {
     List<CardModel> getSorted() {
       final list = _box.values.toList();
-      list.sort((a, b) => (b.createdAt ?? DateTime(2020))
-          .compareTo(a.createdAt ?? DateTime(2020)));
+      list.sort(
+        (a, b) => (b.createdAt ?? DateTime(2020)).compareTo(
+          a.createdAt ?? DateTime(2020),
+        ),
+      );
       return list;
     }
 

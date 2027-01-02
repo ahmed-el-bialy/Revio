@@ -21,7 +21,9 @@ Future<T?> showAppSheet<T>({
     isScrollControlled: true,
     backgroundColor: colors.surface,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusXl)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppSizes.radiusXl),
+      ),
       side: BorderSide(color: colors.hairline, width: AppSizes.hairlineWidth),
     ),
     builder: (sheetContext) {
@@ -50,14 +52,22 @@ Future<T?> showAppSheet<T>({
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(20.w, 12.h, 12.w, 8.h),
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    20.w,
+                    12.h,
+                    12.w,
+                    8.h,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(title, style: AppTextStyles.title(sheetContext)),
+                            Text(
+                              title,
+                              style: AppTextStyles.title(sheetContext),
+                            ),
                             if (subtitle != null) ...[
                               AppSpacing.vXs,
                               Text(
@@ -68,7 +78,7 @@ Future<T?> showAppSheet<T>({
                           ],
                         ),
                       ),
-                      if (headerTrailing != null) headerTrailing,
+                      ?headerTrailing,
                       IconButton(
                         onPressed: () => Navigator.of(sheetContext).pop(),
                         icon: Icon(

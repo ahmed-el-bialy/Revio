@@ -7,7 +7,6 @@ import '../../../../core/helpers/routing_extension.dart';
 import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_styles.dart';
 import '../../logic/quiz_cubit.dart';
-import '../../logic/quiz_state.dart';
 import 'quiz_exit_dialog.dart';
 
 class QuizAppBar extends StatelessWidget {
@@ -52,9 +51,7 @@ class QuizAppBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    isMcq
-                        ? 'Tap the best answer'
-                        : 'Type what you remember',
+                    isMcq ? 'Tap the best answer' : 'Type what you remember',
                     style: AppStyles.font12LavenderGrayFaded,
                   ),
                 ],

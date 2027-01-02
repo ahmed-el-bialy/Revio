@@ -20,9 +20,7 @@ class QuizBackChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceDark,
           borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(
-            color: AppColors.white.withValues(alpha: 0.08),
-          ),
+          border: Border.all(color: AppColors.white.withValues(alpha: 0.08)),
         ),
         child: Row(
           children: [

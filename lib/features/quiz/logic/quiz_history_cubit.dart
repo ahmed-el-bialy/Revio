@@ -8,8 +8,8 @@ part 'quiz_history_state.dart';
 
 class QuizHistoryCubit extends Cubit<QuizHistoryState> {
   QuizHistoryCubit(this._repo, {FsrsRepo? fsrsRepo})
-      : _fsrsRepo = fsrsRepo ?? FsrsRepo(),
-        super(const QuizHistoryLoaded(results: [], streakDays: 0));
+    : _fsrsRepo = fsrsRepo ?? FsrsRepo(),
+      super(const QuizHistoryLoaded(results: [], streakDays: 0));
 
   final QuizHistoryRepo _repo;
   final FsrsRepo _fsrsRepo;

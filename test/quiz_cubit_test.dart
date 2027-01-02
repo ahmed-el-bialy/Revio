@@ -1,32 +1,28 @@
-import 'package:Revio/features/cards/data/models/card_model.dart';
-import 'package:Revio/features/quiz/logic/quiz_cubit.dart';
+import 'package:revio/features/cards/data/models/card_model.dart';
+import 'package:revio/features/quiz/logic/quiz_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 
 CardModel _card(String id, String answer) =>
     CardModel(id: id, front: 'Question $id', back: answer, category: 'General');
 
 void main() {
   group('QuizCubit', () {
-    test(
-      'multiple choice options always include the correct answer of the current card',
-      () {
-        final cubit = QuizCubit();
-        cubit.emitStartQuiz([
-          _card('1', 'One'),
-          _card('2', 'Two'),
-          _card('3', 'Three'),
-        ], mode: QuizMode.multipleChoice);
+    test('multiple choice options always include the correct answer of the current card', () {
+      final cubit = QuizCubit();
+      cubit.emitStartQuiz([
+        _card('1', 'One'),
+        _card('2', 'Two'),
+        _card('3', 'Three'),
+      ], mode: QuizMode.multipleChoice);
 
-        final state = cubit.state as QuizInProgress;
-        expect(state.currentOptions, contains(state.currentCard.back));
-        expect(
-          state.currentOptions!.toSet(),
-          hasLength(state.currentOptions!.length),
-        );
-        expect(state.currentOptions!.length, lessThanOrEqualTo(3));
-      },
-    );
+      final state = cubit.state as QuizInProgress;
+      expect(state.currentOptions, contains(state.currentCard.back));
+      expect(
+        state.currentOptions!.toSet(),
+        hasLength(state.currentOptions!.length),
+      );
+      expect(state.currentOptions!.length, lessThanOrEqualTo(3));
+    });
 
     test(
       'skipping increments the skipped count without recording a wrong answer',
@@ -47,11 +43,7 @@ void main() {
 
     test('starting a quiz automatically shuffles cards', () {
       final cubit = QuizCubit();
-      final cards = [
-        _card('1', 'One'),
-        _card('2', 'Two'),
-        _card('3', 'Three'),
-      ];
+      final cards = [_card('1', 'One'), _card('2', 'Two'), _card('3', 'Three')];
       cubit.emitStartQuiz(cards, mode: QuizMode.multipleChoice);
 
       final state = cubit.state as QuizInProgress;

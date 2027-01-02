@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theming/app_sizes.dart';
 import '../../../../core/theming/app_spacing.dart';
@@ -37,7 +36,10 @@ class HomeFocusCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('home.no_cards_title'.tr(), style: AppTextStyles.title(context)),
+            Text(
+              'home.no_cards_title'.tr(),
+              style: AppTextStyles.title(context),
+            ),
             AppSpacing.vXs,
             Text(
               'home.no_cards_subtitle'.tr(),
@@ -65,7 +67,10 @@ class HomeFocusCard extends StatelessWidget {
             children: [
               Text(
                 'home.due_today'.tr(),
-                style: AppTextStyles.label(context, color: colors.textSecondary),
+                style: AppTextStyles.label(
+                  context,
+                  color: colors.textSecondary,
+                ),
               ),
               const Spacer(),
               Container(

@@ -9,12 +9,12 @@ import '../../cards/data/models/card_model.dart';
 /// unchanged and 100% backwards-compatible.
 class FsrsRepo {
   FsrsRepo({Box<dynamic>? box})
-      : _injectedBox = box,
-        _scheduler = fsrs.Scheduler(
-          desiredRetention: 0.9,
-          maximumInterval: 36500,
-          enableFuzzing: true,
-        );
+    : _injectedBox = box,
+      _scheduler = fsrs.Scheduler(
+        desiredRetention: 0.9,
+        maximumInterval: 36500,
+        enableFuzzing: true,
+      );
 
   static const String _reviewedDaysKey = '__reviewed_days__';
 
@@ -89,7 +89,10 @@ class FsrsRepo {
   }
 
   /// Restores a previously saved raw FSRS map (or deletes it if card was new).
-  Future<void> restoreCard(String cardId, Map<String, dynamic>? previous) async {
+  Future<void> restoreCard(
+    String cardId,
+    Map<String, dynamic>? previous,
+  ) async {
     final box = _box;
     if (box == null) return;
     if (previous == null) {
@@ -108,11 +111,7 @@ class FsrsRepo {
   String previewInterval(String cardId, fsrs.Rating rating, {DateTime? now}) {
     final ref = (now ?? DateTime.now()).toUtc();
     final current = getFsrsCard(cardId) ?? fsrs.Card(cardId: _intIdFor(cardId));
-    final preview = _scheduler.reviewCard(
-      current,
-      rating,
-      reviewDateTime: ref,
-    );
+    final preview = _scheduler.reviewCard(current, rating, reviewDateTime: ref);
     final diff = preview.card.due.difference(ref);
     if (diff.inMinutes < 60) {
       final mins = diff.inMinutes.clamp(1, 59);
@@ -156,7 +155,9 @@ class FsrsRepo {
     final key =
         '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     final raw = box.get(_reviewedDaysKey);
-    final list = raw is List ? raw.map((e) => e.toString()).toSet() : <String>{};
+    final list = raw is List
+        ? raw.map((e) => e.toString()).toSet()
+        : <String>{};
     if (list.add(key)) {
       await box.put(_reviewedDaysKey, list.toList()..sort());
     }

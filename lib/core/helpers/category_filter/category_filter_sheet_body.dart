@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../features/cards/data/models/card_model.dart';
 import '../../theming/app_colors.dart';
@@ -75,10 +74,12 @@ class _CategoryFilterSheetBodyState extends State<CategoryFilterSheetBody> {
     if (cat == 'All') return widget.cards.length;
     if (cat == 'No Topic') {
       return widget.cards
-          .where((c) =>
-              c.category == null ||
-              c.category!.isEmpty ||
-              c.category == 'No Topic')
+          .where(
+            (c) =>
+                c.category == null ||
+                c.category!.isEmpty ||
+                c.category == 'No Topic',
+          )
           .length;
     }
     return widget.cards.where((c) => c.category == cat).length;

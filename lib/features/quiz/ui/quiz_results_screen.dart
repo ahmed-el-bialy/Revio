@@ -15,10 +15,7 @@ import 'widgets/quiz_results_stats_card.dart';
 import 'widgets/score_ring_painter.dart';
 
 class QuizResultsScreen extends StatelessWidget {
-  const QuizResultsScreen({
-    super.key,
-    required this.args,
-  });
+  const QuizResultsScreen({super.key, required this.args});
 
   final QuizResultsArgs args;
 
@@ -47,7 +44,9 @@ class QuizResultsScreen extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth,
+            ),
             child: ListView(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSizes.pagePadding,
@@ -93,7 +92,10 @@ class QuizResultsScreen extends StatelessWidget {
                 Text(
                   summaryText,
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.body(context, color: colors.textSecondary),
+                  style: AppTextStyles.body(
+                    context,
+                    color: colors.textSecondary,
+                  ),
                 ),
                 AppSpacing.vXl,
                 QuizResultsStatsCard(

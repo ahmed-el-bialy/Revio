@@ -75,9 +75,12 @@ class AppConfirmDialog extends StatelessWidget {
                   child: AppPrimaryButton(
                     label: confirmLabel,
                     height: AppSizes.buttonHeightSm,
-                    backgroundColor: isDestructive ? colors.error : colors.accent,
-                    foregroundColor:
-                        isDestructive ? Colors.white : colors.onAccent,
+                    backgroundColor: isDestructive
+                        ? colors.error
+                        : colors.accent,
+                    foregroundColor: isDestructive
+                        ? Colors.white
+                        : colors.onAccent,
                     onPressed: () => Navigator.of(context).pop(true),
                   ),
                 ),

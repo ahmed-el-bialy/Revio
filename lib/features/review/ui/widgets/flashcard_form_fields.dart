@@ -72,9 +72,7 @@ class FlashcardFormFields extends StatelessWidget {
           controller: hintController,
           maxLines: 2,
           style: AppTextStyles.body(context),
-          decoration: InputDecoration(
-            hintText: 'card_form.hint_hint'.tr(),
-          ),
+          decoration: InputDecoration(hintText: 'card_form.hint_hint'.tr()),
         ),
         AppSpacing.vLg,
         Text('card_form.topic_label'.tr(), style: AppTextStyles.label(context)),
@@ -101,10 +99,7 @@ class FlashcardFormFields extends StatelessWidget {
                   style: AppTextStyles.body(context, weight: FontWeight.w500),
                 ),
               ),
-              Switch.adaptive(
-                value: isFavorite,
-                onChanged: onFavoriteChanged,
-              ),
+              Switch.adaptive(value: isFavorite, onChanged: onFavoriteChanged),
             ],
           ),
         ),

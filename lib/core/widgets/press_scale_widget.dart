@@ -31,7 +31,8 @@ class _PressScaleWidgetState extends State<PressScaleWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final interactive = widget.onTap != null || widget.onLongPress != null;
 
     return GestureDetector(

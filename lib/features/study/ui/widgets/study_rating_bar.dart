@@ -96,7 +96,10 @@ class _RateButton extends StatelessWidget {
     return PressScaleWidget(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsetsDirectional.symmetric(vertical: 10.h, horizontal: 4.w),
+        padding: EdgeInsetsDirectional.symmetric(
+          vertical: 10.h,
+          horizontal: 4.w,
+        ),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),

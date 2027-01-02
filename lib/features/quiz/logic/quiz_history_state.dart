@@ -1,10 +1,7 @@
 part of 'quiz_history_cubit.dart';
 
 sealed class QuizHistoryState {
-  const QuizHistoryState({
-    required this.results,
-    required this.streakDays,
-  });
+  const QuizHistoryState({required this.results, required this.streakDays});
 
   final List<QuizResultModel> results;
   final int streakDays;
@@ -13,8 +10,5 @@ sealed class QuizHistoryState {
 }
 
 final class QuizHistoryLoaded extends QuizHistoryState {
-  const QuizHistoryLoaded({
-    required super.results,
-    required super.streakDays,
-  });
+  const QuizHistoryLoaded({required super.results, required super.streakDays});
 }

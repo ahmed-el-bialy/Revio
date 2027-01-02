@@ -58,24 +58,15 @@ class QuizResultsStatsCard extends StatelessWidget {
           AppSpacing.vMd,
           Divider(color: colors.hairline),
           AppSpacing.vMd,
-          _StatRow(
-            label: 'results.accuracy_label'.tr(),
-            value: '$accuracy%',
-          ),
+          _StatRow(label: 'results.accuracy_label'.tr(), value: '$accuracy%'),
           AppSpacing.vMd,
           Divider(color: colors.hairline),
           AppSpacing.vMd,
-          _StatRow(
-            label: 'results.mode_label'.tr(),
-            value: modeLabel,
-          ),
+          _StatRow(label: 'results.mode_label'.tr(), value: modeLabel),
           AppSpacing.vMd,
           Divider(color: colors.hairline),
           AppSpacing.vMd,
-          _StatRow(
-            label: 'results.topic_label'.tr(),
-            value: topicLabel,
-          ),
+          _StatRow(label: 'results.topic_label'.tr(), value: topicLabel),
         ],
       ),
     );
@@ -83,11 +74,7 @@ class QuizResultsStatsCard extends StatelessWidget {
 }
 
 class _StatRow extends StatelessWidget {
-  const _StatRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
+  const _StatRow({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;

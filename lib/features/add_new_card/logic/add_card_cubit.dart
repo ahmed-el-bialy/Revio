@@ -10,7 +10,6 @@ class AddCardCubit extends Cubit<AddCardState> {
 
   AddCardCubit(this._addCardRepository) : super(AddCardInitial());
 
-
   Future<void> emitSaveCard(CardModel card) async {
     emit(AddCardLoading());
     try {

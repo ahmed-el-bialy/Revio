@@ -23,7 +23,10 @@ class AppNavigationBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(
-          top: BorderSide(color: colors.hairline, width: AppSizes.hairlineWidth),
+          top: BorderSide(
+            color: colors.hairline,
+            width: AppSizes.hairlineWidth,
+          ),
         ),
       ),
       child: NavigationBar(

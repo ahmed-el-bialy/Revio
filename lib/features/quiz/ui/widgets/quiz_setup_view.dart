@@ -26,8 +26,12 @@ class QuizSetupView extends StatefulWidget {
   });
 
   final List<CardModel> cards;
-  final void Function(QuizMode mode, List<CardModel> filtered, Set<String> topics)
-      onStartQuiz;
+  final void Function(
+    QuizMode mode,
+    List<CardModel> filtered,
+    Set<String> topics,
+  )
+  onStartQuiz;
 
   @override
   State<QuizSetupView> createState() => _QuizSetupViewState();
@@ -88,7 +92,8 @@ class _QuizSetupViewState extends State<QuizSetupView> {
     final colors = context.colors;
     final pool = _filteredCards;
     final favCount = widget.cards.where((c) => c.isFavorite ?? false).length;
-    final topicsLabel = _selectedTopics.contains('All') || _selectedTopics.isEmpty
+    final topicsLabel =
+        _selectedTopics.contains('All') || _selectedTopics.isEmpty
         ? 'quiz.all_topics'.tr()
         : _selectedTopics.map(localizeTopic).join('، ');
     final chevron = context.isRtl
@@ -107,7 +112,9 @@ class _QuizSetupViewState extends State<QuizSetupView> {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth,
+            ),
             child: ListView(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSizes.pagePadding,
@@ -156,18 +163,27 @@ class _QuizSetupViewState extends State<QuizSetupView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(topicsLabel, style: AppTextStyles.subtitle(context)),
+                            Text(
+                              topicsLabel,
+                              style: AppTextStyles.subtitle(context),
+                            ),
                             AppSpacing.vXs,
                             Text(
                               pool.length == 1
                                   ? 'common.card_singular'.tr()
-                                  : 'common.cards_count'.tr(args: ['${pool.length}']),
+                                  : 'common.cards_count'.tr(
+                                      args: ['${pool.length}'],
+                                    ),
                               style: AppTextStyles.caption(context),
                             ),
                           ],
                         ),
                       ),
-                      Icon(chevron, size: AppSizes.iconXs, color: colors.textMuted),
+                      Icon(
+                        chevron,
+                        size: AppSizes.iconXs,
+                        color: colors.textMuted,
+                      ),
                     ],
                   ),
                 ),
@@ -185,7 +201,9 @@ class _QuizSetupViewState extends State<QuizSetupView> {
                             ? CupertinoIcons.heart_fill
                             : CupertinoIcons.heart,
                         size: AppSizes.iconSm,
-                        color: _favoritesOnly ? colors.accent : colors.textSecondary,
+                        color: _favoritesOnly
+                            ? colors.accent
+                            : colors.textSecondary,
                       ),
                       AppSpacing.hMd,
                       Expanded(
@@ -197,7 +215,9 @@ class _QuizSetupViewState extends State<QuizSetupView> {
                               style: AppTextStyles.subtitle(context),
                             ),
                             Text(
-                              'quiz.favorites_only_desc'.tr(args: ['$favCount']),
+                              'quiz.favorites_only_desc'.tr(
+                                args: ['$favCount'],
+                              ),
                               style: AppTextStyles.caption(context),
                             ),
                           ],

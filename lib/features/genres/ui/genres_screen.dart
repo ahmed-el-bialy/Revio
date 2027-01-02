@@ -48,17 +48,22 @@ class _GenresScreenState extends State<GenresScreen> {
   int _countFor(List<CardModel> cards, String topic) {
     if (topic == 'No Topic') {
       return cards
-          .where((c) =>
-              c.category == null ||
-              c.category!.isEmpty ||
-              c.category == 'No Topic')
+          .where(
+            (c) =>
+                c.category == null ||
+                c.category!.isEmpty ||
+                c.category == 'No Topic',
+          )
           .length;
     }
     return cards.where((c) => c.category == topic).length;
   }
 
   Future<void> _addTopic(List<String> existing) async {
-    final name = await showAddGenreDialog(context, existingCategories: existing);
+    final name = await showAddGenreDialog(
+      context,
+      existingCategories: existing,
+    );
     if (name == null || !mounted) return;
     final added = await CategoryManager.addCustomCategory(name);
     if (!mounted) return;
@@ -103,7 +108,10 @@ class _GenresScreenState extends State<GenresScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Text('topics.title'.tr(), style: AppTextStyles.title(context)),
+            title: Text(
+              'topics.title'.tr(),
+              style: AppTextStyles.title(context),
+            ),
             actions: [
               Padding(
                 padding: EdgeInsetsDirectional.only(end: 12.w),
@@ -122,8 +130,9 @@ class _GenresScreenState extends State<GenresScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.maxContentWidth,
+                ),
                 child: ListView.separated(
                   padding: EdgeInsetsDirectional.fromSTEB(
                     AppSizes.pagePadding,

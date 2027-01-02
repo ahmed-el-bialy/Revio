@@ -182,7 +182,10 @@ class AppIconSquareButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: backgroundColor ?? colors.cardSurface,
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-          border: Border.all(color: colors.hairline, width: AppSizes.hairlineWidth),
+          border: Border.all(
+            color: colors.hairline,
+            width: AppSizes.hairlineWidth,
+          ),
         ),
         child: Icon(
           icon,

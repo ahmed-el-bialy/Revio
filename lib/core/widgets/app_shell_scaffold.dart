@@ -6,10 +6,7 @@ import 'app_navigation_bar.dart';
 
 /// Root scaffold hosting the 4-tab [NavigationBar] and [AppDrawer].
 class AppShellScaffold extends StatelessWidget {
-  const AppShellScaffold({
-    super.key,
-    required this.navigationShell,
-  });
+  const AppShellScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 

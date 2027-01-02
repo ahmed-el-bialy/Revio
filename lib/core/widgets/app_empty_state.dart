@@ -31,7 +31,10 @@ class AppEmptyState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: EdgeInsetsDirectional.symmetric(horizontal: 28.w, vertical: 24.h),
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: 28.w,
+          vertical: 24.h,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

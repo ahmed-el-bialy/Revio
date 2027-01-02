@@ -108,16 +108,22 @@ class AppThemeExtension extends ThemeExtension<AppThemeExtension> {
   }
 
   @override
-  AppThemeExtension lerp(covariant ThemeExtension<AppThemeExtension>? other, double t) {
+  AppThemeExtension lerp(
+    covariant ThemeExtension<AppThemeExtension>? other,
+    double t,
+  ) {
     if (other is! AppThemeExtension) return this;
     return AppThemeExtension(
       scaffoldBg: Color.lerp(scaffoldBg, other.scaffoldBg, t) ?? scaffoldBg,
       surface: Color.lerp(surface, other.surface, t) ?? surface,
       cardSurface: Color.lerp(cardSurface, other.cardSurface, t) ?? cardSurface,
-      elevatedSurface: Color.lerp(elevatedSurface, other.elevatedSurface, t) ?? elevatedSurface,
+      elevatedSurface:
+          Color.lerp(elevatedSurface, other.elevatedSurface, t) ??
+          elevatedSurface,
       hairline: Color.lerp(hairline, other.hairline, t) ?? hairline,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t) ?? textPrimary,
-      textSecondary: Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
+      textSecondary:
+          Color.lerp(textSecondary, other.textSecondary, t) ?? textSecondary,
       textMuted: Color.lerp(textMuted, other.textMuted, t) ?? textMuted,
       accent: Color.lerp(accent, other.accent, t) ?? accent,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t) ?? accentSoft,

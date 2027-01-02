@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_styles.dart';
@@ -9,11 +10,7 @@ class GenresWideCard extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
 
-  const GenresWideCard({
-    super.key,
-    required this.count,
-    required this.onTap,
-  });
+  const GenresWideCard({super.key, required this.count, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +28,7 @@ class GenresWideCard extends StatelessWidget {
               color: accentColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(16.r),
             ),
-            child: const Icon(
-              CupertinoIcons.tag_fill,
-              color: accentColor,
-            ),
+            child: const Icon(CupertinoIcons.tag_fill, color: accentColor),
           ),
           horizontalSpacing(16),
           Expanded(

@@ -15,15 +15,15 @@ class StudyCubit extends Cubit<StudyState> {
     Set<String>? initialCategories,
     bool initialFavoritesOnly = false,
     bool initialDueOnly = true,
-  })  : _fsrsRepo = fsrsRepo ?? FsrsRepo(),
-        _random = random ?? Random(),
-        super(
-          StudyState(
-            selectedCategories: initialCategories ?? const {'All'},
-            onlyFavorites: initialFavoritesOnly,
-            onlyDue: initialDueOnly,
-          ),
-        );
+  }) : _fsrsRepo = fsrsRepo ?? FsrsRepo(),
+       _random = random ?? Random(),
+       super(
+         StudyState(
+           selectedCategories: initialCategories ?? const {'All'},
+           onlyFavorites: initialFavoritesOnly,
+           onlyDue: initialDueOnly,
+         ),
+       );
 
   final FsrsRepo _fsrsRepo;
   final Random _random;
@@ -36,7 +36,9 @@ class StudyCubit extends Cubit<StudyState> {
     final filtered = _applyFilters(_allCards);
     final nextIndex = resetSession
         ? 0
-        : (filtered.isEmpty ? 0 : state.currentIndex.clamp(0, filtered.length - 1));
+        : (filtered.isEmpty
+              ? 0
+              : state.currentIndex.clamp(0, filtered.length - 1));
 
     emit(
       state.copyWith(
@@ -50,7 +52,8 @@ class StudyCubit extends Cubit<StudyState> {
   }
 
   List<CardModel> _applyFilters(List<CardModel> source) {
-    final filterByCategory = state.selectedCategories.isNotEmpty &&
+    final filterByCategory =
+        state.selectedCategories.isNotEmpty &&
         !state.selectedCategories.contains('All');
 
     return source.where((card) {
@@ -209,7 +212,10 @@ class StudyCubit extends Cubit<StudyState> {
     final foundIndex = updatedDeck.indexWhere((c) => c.id == undo.cardId);
     final targetIndex = foundIndex >= 0
         ? foundIndex
-        : undo.previousIndex.clamp(0, updatedDeck.isEmpty ? 0 : updatedDeck.length - 1);
+        : undo.previousIndex.clamp(
+            0,
+            updatedDeck.isEmpty ? 0 : updatedDeck.length - 1,
+          );
 
     emit(
       state.copyWith(

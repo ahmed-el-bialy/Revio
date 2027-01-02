@@ -43,8 +43,7 @@ class QuizInProgress extends QuizState {
 
   CardModel get currentCard => cards[currentIndex];
   bool get isCurrentAnswered => answeredCardIds.contains(currentCard.id);
-  double get progress =>
-      cards.isEmpty ? 0 : (currentIndex + 1) / cards.length;
+  double get progress => cards.isEmpty ? 0 : (currentIndex + 1) / cards.length;
 
   QuizInProgress copyWith({
     List<CardModel>? cards,

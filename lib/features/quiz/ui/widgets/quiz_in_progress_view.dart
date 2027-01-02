@@ -15,10 +15,7 @@ import 'quiz_options_view.dart';
 import 'typing_quiz_input.dart';
 
 class QuizInProgressView extends StatelessWidget {
-  const QuizInProgressView({
-    super.key,
-    required this.state,
-  });
+  const QuizInProgressView({super.key, required this.state});
 
   final QuizInProgress state;
 
@@ -52,7 +49,10 @@ class QuizInProgressView extends StatelessWidget {
               onPressed: () => context.read<QuizCubit>().emitSkipCard(),
               child: Text(
                 'common.next'.tr(),
-                style: AppTextStyles.label(context, color: colors.textSecondary),
+                style: AppTextStyles.label(
+                  context,
+                  color: colors.textSecondary,
+                ),
               ),
             ),
         ],
@@ -61,7 +61,9 @@ class QuizInProgressView extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            constraints: const BoxConstraints(
+              maxWidth: AppSizes.maxContentWidth,
+            ),
             child: ListView(
               padding: EdgeInsetsDirectional.fromSTEB(
                 AppSizes.pagePadding,

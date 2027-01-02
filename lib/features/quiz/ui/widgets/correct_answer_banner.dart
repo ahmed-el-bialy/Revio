@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../../core/helpers/spacing.dart';
 import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_styles.dart';
@@ -40,10 +41,7 @@ class CorrectAnswerBanner extends StatelessWidget {
                   ),
                 ),
                 verticalSpacing(2),
-                Text(
-                  "Answer: $answer",
-                  style: AppStyles.font14WhiteSemiBold,
-                ),
+                Text("Answer: $answer", style: AppStyles.font14WhiteSemiBold),
               ],
             ),
           ),

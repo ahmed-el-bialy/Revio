@@ -18,10 +18,13 @@ class AnswerMatcher {
   static const _englishArticles = {'a', 'an', 'the'};
   static const _splitPattern = r'\s*(?:/|\||;|،|,|\bor\b|\bأو\b|\bاو\b)\s*';
 
-  static final RegExp _arabicDiacritics =
-      RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]');
-  static final RegExp _nonWordUnicode =
-      RegExp(r'[^\p{L}\p{N}\s]', unicode: true);
+  static final RegExp _arabicDiacritics = RegExp(
+    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]',
+  );
+  static final RegExp _nonWordUnicode = RegExp(
+    r'[^\p{L}\p{N}\s]',
+    unicode: true,
+  );
   static final RegExp _multiSpace = RegExp(r'\s+');
   static final RegExp _splitNonWord = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
@@ -98,8 +101,12 @@ class AnswerMatcher {
       );
     }
 
-    final shorterLen = user.length < correct.length ? user.length : correct.length;
-    final longerLen = user.length > correct.length ? user.length : correct.length;
+    final shorterLen = user.length < correct.length
+        ? user.length
+        : correct.length;
+    final longerLen = user.length > correct.length
+        ? user.length
+        : correct.length;
 
     if ((user.contains(correct) || correct.contains(user)) &&
         !_hasNegationConflict(user, correct)) {
@@ -173,7 +180,9 @@ class AnswerMatcher {
   }
 
   static Iterable<String> _splitAlternatives(String raw) {
-    return raw.split(RegExp(_splitPattern, caseSensitive: false, unicode: true));
+    return raw.split(
+      RegExp(_splitPattern, caseSensitive: false, unicode: true),
+    );
   }
 
   static num? _extractPureNumber(String str) {

@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../helpers/category_manager.dart';
 import '../helpers/topic_localizer.dart';
@@ -128,7 +127,10 @@ class _TopicChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: EdgeInsetsDirectional.symmetric(horizontal: 12.w, vertical: 8.h),
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: 12.w,
+          vertical: 8.h,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? colors.accentSoft : colors.elevatedSurface,
           borderRadius: BorderRadius.circular(AppSizes.radiusSm),

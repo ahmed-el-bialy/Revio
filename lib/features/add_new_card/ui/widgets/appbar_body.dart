@@ -51,7 +51,9 @@ class AppbarBody extends StatelessWidget {
           listener: (context, state) {
             if (state is AddCardSuccess) {
               SnackBarHelper.showSuccess(
-                  context, 'Card saved successfully! 🎉');
+                context,
+                'Card saved successfully! 🎉',
+              );
               context.pop();
             } else if (state is AddCardError) {
               SnackBarHelper.showError(context, state.error);
@@ -63,26 +65,21 @@ class AppbarBody extends StatelessWidget {
               onTap: state is AddCardLoading
                   ? null
                   : () {
-                if (_formKey.currentState!.validate()) {
-                  final newCard = CardModel(
-                    id: DateTime
-                        .now()
-                        .millisecondsSinceEpoch
-                        .toString(),
-                    category: selectedCategory,
-                    front: _questionController.text.trim(),
-                    hint: _hintController.text
-                        .trim()
-                        .isEmpty
-                        ? null
-                        : _hintController.text.trim(),
-                    back: _answerController.text.trim(),
-                    isFavorite: isFavorite,
-                    createdAt: DateTime.now(),
-                  );
-                  context.read<AddCardCubit>().emitSaveCard(newCard);
-                }
-              },
+                      if (_formKey.currentState!.validate()) {
+                        final newCard = CardModel(
+                          id: DateTime.now().millisecondsSinceEpoch.toString(),
+                          category: selectedCategory,
+                          front: _questionController.text.trim(),
+                          hint: _hintController.text.trim().isEmpty
+                              ? null
+                              : _hintController.text.trim(),
+                          back: _answerController.text.trim(),
+                          isFavorite: isFavorite,
+                          createdAt: DateTime.now(),
+                        );
+                        context.read<AddCardCubit>().emitSaveCard(newCard);
+                      }
+                    },
               child: Container(
                 constraints: BoxConstraints(minWidth: 60.w),
                 alignment: Alignment.center,
@@ -97,21 +94,21 @@ class AppbarBody extends StatelessWidget {
                 ),
                 child: state is AddCardLoading
                     ? SizedBox(
-                  height: 16.h,
-                  width: 16.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.primaryTeal,
-                    ),
-                  ),
-                )
+                        height: 16.h,
+                        width: 16.w,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.primaryTeal,
+                          ),
+                        ),
+                      )
                     : Text(
-                  "Save",
-                  style: AppStyles.font14WhiteSemiBold.copyWith(
-                    color: AppColors.primaryTeal,
-                  ),
-                ),
+                        "Save",
+                        style: AppStyles.font14WhiteSemiBold.copyWith(
+                          color: AppColors.primaryTeal,
+                        ),
+                      ),
               ),
             );
           },

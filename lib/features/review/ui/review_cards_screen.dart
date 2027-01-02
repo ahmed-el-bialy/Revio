@@ -46,8 +46,8 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
     super.initState();
     _selectedCategories =
         (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)
-            ? {widget.initialCategory!}
-            : {'All'};
+        ? {widget.initialCategory!}
+        : {'All'};
   }
 
   @override
@@ -108,10 +108,12 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
   Widget build(BuildContext context) {
     return BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
       builder: (context, state) {
-        final allCards =
-            state is CardsLoadedSuccess ? state.cards : <CardModel>[];
+        final allCards = state is CardsLoadedSuccess
+            ? state.cards
+            : <CardModel>[];
         final filtered = _filter(allCards);
-        final hasActiveFilter = _favoritesOnly ||
+        final hasActiveFilter =
+            _favoritesOnly ||
             (_selectedCategories.isNotEmpty &&
                 !_selectedCategories.contains('All'));
 
@@ -143,8 +145,9 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+                constraints: const BoxConstraints(
+                  maxWidth: AppSizes.maxContentWidth,
+                ),
                 child: Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(
                     AppSizes.pagePadding,
@@ -164,16 +167,16 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
                         }),
                         onFilterTap: () =>
                             CategoryFilterHelper.showCategoryFilterModal(
-                          context: context,
-                          selectedCategories: _selectedCategories,
-                          cards: allCards,
-                          onlyFavorites: _favoritesOnly,
-                          onCategoriesChanged: (next) =>
-                              setState(() => _selectedCategories = next),
-                          onFavoritesToggled: (val) =>
-                              setState(() => _favoritesOnly = val),
-                          onResetFilters: _resetFilters,
-                        ),
+                              context: context,
+                              selectedCategories: _selectedCategories,
+                              cards: allCards,
+                              onlyFavorites: _favoritesOnly,
+                              onCategoriesChanged: (next) =>
+                                  setState(() => _selectedCategories = next),
+                              onFavoritesToggled: (val) =>
+                                  setState(() => _favoritesOnly = val),
+                              onResetFilters: _resetFilters,
+                            ),
                       ),
                       AppSpacing.vMd,
                       ActiveFilterBanner(
@@ -190,14 +193,17 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
                                 onResetFilters: _resetFilters,
                               )
                             : ListView.separated(
-                                padding: EdgeInsetsDirectional.only(bottom: 24.h),
+                                padding: EdgeInsetsDirectional.only(
+                                  bottom: 24.h,
+                                ),
                                 itemCount: filtered.length,
                                 separatorBuilder: (_, _) => AppSpacing.vSm,
                                 itemBuilder: (context, index) {
                                   final card = filtered[index];
                                   return LibraryCardTile(
                                     card: card,
-                                    onTap: () => showEditCardSheet(context, card),
+                                    onTap: () =>
+                                        showEditCardSheet(context, card),
                                     onToggleFavorite: () => context
                                         .read<GetAllCardsCubit>()
                                         .toggleFavorite(card.id),

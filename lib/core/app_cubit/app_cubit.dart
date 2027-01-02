@@ -9,8 +9,8 @@ part 'app_state.dart';
 /// Holds app-wide preferences such as [ThemeMode], persisted in Hive.
 class AppCubit extends Cubit<AppState> {
   AppCubit({Box<dynamic>? settingsBox})
-      : _settingsBox = settingsBox,
-        super(AppInitial(themeMode: _readInitialTheme(settingsBox)));
+    : _settingsBox = settingsBox,
+      super(AppInitial(themeMode: _readInitialTheme(settingsBox)));
 
   final Box<dynamic>? _settingsBox;
 
@@ -23,7 +23,8 @@ class AppCubit extends Cubit<AppState> {
   }
 
   static ThemeMode _readInitialTheme(Box<dynamic>? box) {
-    final target = box ??
+    final target =
+        box ??
         (Hive.isBoxOpen(AppConstants.appSettingsBox)
             ? Hive.box<dynamic>(AppConstants.appSettingsBox)
             : null);
@@ -47,7 +48,9 @@ class AppCubit extends Cubit<AppState> {
   }
 
   Future<void> toggleTheme() async {
-    final next = state.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    final next = state.themeMode == ThemeMode.dark
+        ? ThemeMode.light
+        : ThemeMode.dark;
     await setThemeMode(next);
   }
 }

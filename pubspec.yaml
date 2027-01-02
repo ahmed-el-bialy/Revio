@@ -1,4 +1,4 @@
-name: Revio
+name: revio
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -35,7 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
   material_ui: ^1.14.0
-  cupertino_ui: ^1.1.7
+  cupertino_ui: ^1.1.8
   # Declarative routing with StatefulShellRoute and deep-linkable paths.
   go_router: ^18.2.1
   # Arabic & English localization with JSON translation assets.
@@ -57,9 +57,13 @@ dependencies:
   # Lightweight and blazing fast key-value database written in pure Dart.
   hive_ce: ^2.28.2
   # Extension for Hive. Makes it easier to use Hive in Flutter apps.
-  hive_ce_flutter: ^2.3.4
+  hive_ce_flutter: ^2.8.0
   # Flutter widgets that make it easy to implement the Bloc (Business Logic Component) design pattern.
   flutter_bloc: ^9.1.4
+  # SHA-256 checksums for portable, verified backups.
+  crypto: ^3.0.8
+  # Native share sheet for exporting backups off-device.
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -72,9 +76,9 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   # A build system for Dart code generation and modular compilation.
-  build_runner: ^2.15.1
+  build_runner: ^2.17.2
   # Extension for Hive. Automatically generates TypeAdapters to store any class.
-  hive_ce_generator: ^1.11.2
+  hive_ce_generator: ^1.13.3
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

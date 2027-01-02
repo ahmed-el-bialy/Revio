@@ -1,6 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../theming/app_sizes.dart';
 import '../../theming/app_spacing.dart';
@@ -36,7 +35,10 @@ class FilterOptionTile extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
-        padding: EdgeInsetsDirectional.symmetric(horizontal: 14.w, vertical: 12.h),
+        padding: EdgeInsetsDirectional.symmetric(
+          horizontal: 14.w,
+          vertical: 12.h,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? colors.accentSoft : colors.cardSurface,
           borderRadius: BorderRadius.circular(AppSizes.radiusMd),
@@ -73,7 +75,9 @@ class FilterOptionTile extends StatelessWidget {
                     label,
                     style: AppTextStyles.subtitle(
                       context,
-                      color: isSelected ? colors.textPrimary : colors.textSecondary,
+                      color: isSelected
+                          ? colors.textPrimary
+                          : colors.textSecondary,
                     ),
                   ),
                   if (subtitle != null) ...[

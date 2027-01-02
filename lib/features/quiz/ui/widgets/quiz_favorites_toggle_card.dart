@@ -43,7 +43,9 @@ class QuizFavoritesToggleCard extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                onlyFavorites ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                onlyFavorites
+                    ? CupertinoIcons.heart_fill
+                    : CupertinoIcons.heart,
                 color: onlyFavorites
                     ? AppColors.primaryCyan
                     : AppColors.lavenderGray,

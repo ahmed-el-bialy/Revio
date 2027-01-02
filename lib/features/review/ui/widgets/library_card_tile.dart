@@ -42,7 +42,10 @@ class LibraryCardTile extends StatelessWidget {
               Container(
                 width: AppSizes.categoryDot,
                 height: AppSizes.categoryDot,
-                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
               ),
               AppSpacing.hSm,
               Expanded(

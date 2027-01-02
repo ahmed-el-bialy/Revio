@@ -20,10 +20,12 @@ class AppStrings {
   // Quiz History
   static const String quizHistoryTitle = 'Quiz History';
   static const String deleteResultTitle = 'Delete Result?';
-  static const String deleteResultMessage = 'This quiz result will be removed from history.';
+  static const String deleteResultMessage =
+      'This quiz result will be removed from history.';
   static const String deleteResultConfirm = 'Delete';
   static const String clearAllTitle = 'Clear All History?';
-  static const String clearAllMessage = 'All saved quiz history records will be permanently deleted.';
+  static const String clearAllMessage =
+      'All saved quiz history records will be permanently deleted.';
   static const String clearAllConfirm = 'Clear All';
 
   // Study Mode

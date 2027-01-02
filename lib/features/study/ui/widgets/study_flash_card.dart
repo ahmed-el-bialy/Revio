@@ -107,7 +107,9 @@ class _CardFaceView extends StatelessWidget {
         color: isBack ? colors.elevatedSurface : colors.cardSurface,
         borderRadius: BorderRadius.circular(AppSizes.radiusXl),
         border: Border.all(
-          color: isBack ? colors.accent.withValues(alpha: 0.35) : colors.hairline,
+          color: isBack
+              ? colors.accent.withValues(alpha: 0.35)
+              : colors.hairline,
           width: AppSizes.hairlineWidth,
         ),
       ),
@@ -119,7 +121,10 @@ class _CardFaceView extends StatelessWidget {
               Container(
                 width: AppSizes.categoryDot,
                 height: AppSizes.categoryDot,
-                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
               ),
               AppSpacing.hSm,
               Flexible(
@@ -127,12 +132,18 @@ class _CardFaceView extends StatelessWidget {
                   localizeTopic(card.category),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(context, color: colors.textSecondary),
+                  style: AppTextStyles.caption(
+                    context,
+                    color: colors.textSecondary,
+                  ),
                 ),
               ),
               const Spacer(),
               Container(
-                padding: EdgeInsetsDirectional.symmetric(horizontal: 8.w, vertical: 3.h),
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: 8.w,
+                  vertical: 3.h,
+                ),
                 decoration: BoxDecoration(
                   color: isBack ? colors.accentSoft : colors.scaffoldBg,
                   borderRadius: BorderRadius.circular(AppSizes.radiusSm),
@@ -175,7 +186,10 @@ class _CardFaceView extends StatelessWidget {
           if (!isBack && hasHint) ...[
             if (showHint)
               Container(
-                padding: EdgeInsetsDirectional.symmetric(horizontal: 12.w, vertical: 8.h),
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: 12.w,
+                  vertical: 8.h,
+                ),
                 decoration: BoxDecoration(
                   color: colors.accentSoft,
                   borderRadius: BorderRadius.circular(AppSizes.radiusSm),
@@ -183,7 +197,10 @@ class _CardFaceView extends StatelessWidget {
                 child: Text(
                   card.hint!.trim(),
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.secondary(context, color: colors.textPrimary),
+                  style: AppTextStyles.secondary(
+                    context,
+                    color: colors.textPrimary,
+                  ),
                 ),
               )
             else
