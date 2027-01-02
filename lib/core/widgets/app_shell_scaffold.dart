@@ -2,9 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_drawer.dart';
-import 'app_navigation_bar.dart';
+import 'app_navigation_frame.dart';
 
-/// Root scaffold hosting the 4-tab [NavigationBar] and [AppDrawer].
+/// Root shell hosting the responsive navigation and [AppDrawer].
 class AppShellScaffold extends StatelessWidget {
   const AppShellScaffold({super.key, required this.navigationShell});
 
@@ -26,14 +26,13 @@ class AppShellScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      key: shellScaffoldKey,
+    return AppNavigationFrame(
+      scaffoldKey: shellScaffoldKey,
       drawer: const AppDrawer(),
-      body: navigationShell,
-      bottomNavigationBar: AppNavigationBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: _onDestinationSelected,
-      ),
+      currentIndex: navigationShell.currentIndex,
+      onDestinationSelected: _onDestinationSelected,
+      onOpenDrawer: openDrawer,
+      child: navigationShell,
     );
   }
 }

@@ -5,6 +5,42 @@ import 'package:material_ui/material_ui.dart';
 import '../theming/app_sizes.dart';
 import '../theming/app_theme_extension.dart';
 
+/// One primary destination shared by the bottom bar and wide navigation rail.
+class AppNavigationDestination {
+  const AppNavigationDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.labelKey,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String labelKey;
+}
+
+const List<AppNavigationDestination> appNavigationDestinations = [
+  AppNavigationDestination(
+    icon: CupertinoIcons.house,
+    selectedIcon: CupertinoIcons.house_fill,
+    labelKey: 'nav.home',
+  ),
+  AppNavigationDestination(
+    icon: CupertinoIcons.book,
+    selectedIcon: CupertinoIcons.book_fill,
+    labelKey: 'nav.study',
+  ),
+  AppNavigationDestination(
+    icon: CupertinoIcons.checkmark_shield,
+    selectedIcon: CupertinoIcons.checkmark_shield_fill,
+    labelKey: 'nav.quiz',
+  ),
+  AppNavigationDestination(
+    icon: CupertinoIcons.collections,
+    selectedIcon: CupertinoIcons.collections_solid,
+    labelKey: 'nav.library',
+  ),
+];
+
 class AppNavigationBar extends StatelessWidget {
   const AppNavigationBar({
     super.key,
@@ -33,26 +69,12 @@ class AppNavigationBar extends StatelessWidget {
         selectedIndex: currentIndex,
         onDestinationSelected: onTap,
         destinations: [
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.house),
-            selectedIcon: const Icon(CupertinoIcons.house_fill),
-            label: 'nav.home'.tr(),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.rectangle_stack),
-            selectedIcon: const Icon(CupertinoIcons.rectangle_stack_fill),
-            label: 'nav.study'.tr(),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.checkmark_shield),
-            selectedIcon: const Icon(CupertinoIcons.checkmark_shield_fill),
-            label: 'nav.quiz'.tr(),
-          ),
-          NavigationDestination(
-            icon: const Icon(CupertinoIcons.collections),
-            selectedIcon: const Icon(CupertinoIcons.collections_solid),
-            label: 'nav.library'.tr(),
-          ),
+          for (final destination in appNavigationDestinations)
+            NavigationDestination(
+              icon: Icon(destination.icon),
+              selectedIcon: Icon(destination.selectedIcon),
+              label: destination.labelKey.tr(),
+            ),
         ],
       ),
     );
