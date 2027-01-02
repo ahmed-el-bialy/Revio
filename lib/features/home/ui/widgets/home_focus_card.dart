@@ -114,16 +114,18 @@ class HomeFocusCard extends StatelessWidget {
                 flex: 3,
                 child: AppPrimaryButton(
                   label: hasDue ? 'home.study_now'.tr() : 'home.study_all'.tr(),
-                  icon: CupertinoIcons.rectangle_stack_fill,
+                  icon: CupertinoIcons.book_fill,
+                  height: AppSizes.buttonHeightSm,
                   onPressed: onStudyPressed,
                 ),
               ),
-              AppSpacing.hMd,
+              AppSpacing.hSm,
               Expanded(
                 flex: 2,
                 child: AppSecondaryButton(
                   label: 'nav.quiz'.tr(),
                   icon: CupertinoIcons.checkmark_shield,
+                  height: AppSizes.buttonHeightSm,
                   onPressed: onQuizPressed,
                 ),
               ),

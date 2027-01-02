@@ -43,15 +43,6 @@ class AppPrimaryButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: enabled ? bg : bg.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(AppSizes.radiusMd),
-        boxShadow: enabled
-            ? [
-                BoxShadow(
-                  color: bg.withValues(alpha: 0.25),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       child: Row(
         mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
