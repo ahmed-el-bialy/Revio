@@ -4,7 +4,6 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_cubit/app_cubit.dart';
@@ -30,371 +29,345 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final TextEditingController _importCtrl = TextEditingController();
+  final _importController = TextEditingController();
+  final _fsrsRepo = FsrsRepo();
+  bool _busy = false;
 
   @override
   void dispose() {
-    _importCtrl.dispose();
+    _importController.dispose();
     super.dispose();
   }
 
   Future<void> _exportBackup() async {
-    final cardsRepo = CardsRepo();
-    final cards = await cardsRepo.getAllCards();
-    final fsrsRepo = FsrsRepo();
-    final fsrsData = fsrsRepo.exportAll();
-
-    final payload = {
-      'app': AppConstants.appName,
-      'version': AppConstants.appVersion,
-      'exported_at': DateTime.now().toIso8601String(),
-      'cards': cards
-          .map(
-            (c) => {
-              'id': c.id,
-              'category': c.category,
-              'front': c.front,
-              'hint': c.hint,
-              'back': c.back,
-              'isFavorite': c.isFavorite,
-              'difficulty': c.difficulty,
-              'createdAt': c.createdAt?.toIso8601String(),
-            },
-          )
-          .toList(),
-      'fsrs': fsrsData,
-    };
-
-    final jsonStr = const JsonEncoder.withIndent('  ').convert(payload);
-    await Clipboard.setData(ClipboardData(text: jsonStr));
-
-    if (mounted) {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final cards = await CardsRepo().getAllCards();
+      final payload = <String, dynamic>{
+        'app': AppConstants.appName,
+        'version': AppConstants.appVersion,
+        'exported_at': DateTime.now().toUtc().toIso8601String(),
+        'cards': cards.map(_cardToMap).toList(),
+        'fsrs': _fsrsRepo.exportAll(),
+      };
+      const encoder = JsonEncoder.withIndent('  ');
+      await Clipboard.setData(ClipboardData(text: encoder.convert(payload)));
+      if (!mounted) return;
       SnackBarHelper.showSuccess(context, 'settings.export_copied'.tr());
+    } catch (_) {
+      if (!mounted) return;
+      SnackBarHelper.showError(context, 'common.error_generic'.tr());
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _showImportDialog() async {
-    _importCtrl.clear();
-    final ok = await showDialog<bool>(
+    _importController.clear();
+    await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('settings.import_title'.tr()),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'settings.import_subtitle'.tr(),
-              style: AppTextStyles.secondary(ctx),
-            ),
-            AppSpacing.vMd,
-            TextField(
-              controller: _importCtrl,
-              maxLines: 5,
-              style: AppTextStyles.body(ctx),
-              decoration: InputDecoration(
-                hintText: 'settings.import_hint'.tr(),
-              ),
-            ),
-          ],
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          'settings.import_title'.tr(),
+          style: AppTextStyles.title(context),
+        ),
+        content: SizedBox(
+          width: 420,
+          child: TextField(
+            controller: _importController,
+            maxLines: 6,
+            decoration: InputDecoration(hintText: 'settings.import_hint'.tr()),
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
+            onPressed: () => Navigator.of(dialogContext).pop(),
             child: Text('common.cancel'.tr()),
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+          FilledButton(
+            onPressed: () {
+              final raw = _importController.text;
+              Navigator.of(dialogContext).pop();
+              _processImport(raw);
+            },
             child: Text('common.import'.tr()),
           ),
         ],
       ),
     );
-
-    if (ok == true && mounted) {
-      await _processImport(_importCtrl.text.trim());
-    }
   }
 
-  Future<void> _processImport(String rawJson) async {
-    if (rawJson.isEmpty) return;
+  Future<void> _processImport(String raw) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
-      final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
-      final rawCards = decoded['cards'] as List<dynamic>?;
-      if (rawCards == null) throw const FormatException();
-
-      final cardsRepo = CardsRepo();
-      var importedCount = 0;
-      for (final item in rawCards) {
-        if (item is! Map) continue;
-        final map = Map<String, dynamic>.from(item);
-        final card = CardModel(
-          id:
-              map['id']?.toString() ??
-              DateTime.now().microsecondsSinceEpoch.toString(),
-          category: map['category']?.toString(),
-          front: map['front']?.toString() ?? '',
-          hint: map['hint']?.toString(),
-          back: map['back']?.toString() ?? '',
-          isFavorite: map['isFavorite'] == true,
-          difficulty: (map['difficulty'] as num?)?.toInt() ?? 0,
-          createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? ''),
-        );
-        await cardsRepo.saveCard(card);
-        importedCount++;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) throw const FormatException('Expected an object');
+      final cardsRaw = decoded['cards'];
+      final fsrsRaw = decoded['fsrs'];
+      if (cardsRaw is! List || fsrsRaw is! Map) {
+        throw const FormatException('Missing cards or fsrs');
       }
-
-      final rawFsrs = decoded['fsrs'];
-      if (rawFsrs is Map) {
-        await FsrsRepo().importAll(Map<String, dynamic>.from(rawFsrs));
+      final repo = CardsRepo();
+      for (final item in cardsRaw) {
+        final map = Map<String, dynamic>.from(item as Map);
+        final card = _cardFromMap(map);
+        await repo.saveCard(card);
       }
-
-      if (mounted) {
-        context.read<GetAllCardsCubit>().fetchAllCards();
-        SnackBarHelper.showSuccess(
-          context,
-          'settings.import_success'.tr(args: ['$importedCount']),
-        );
-      }
+      await _fsrsRepo.importAll(Map<String, dynamic>.from(fsrsRaw));
+      if (!mounted) return;
+      context.read<GetAllCardsCubit>().fetchAllCards();
+      SnackBarHelper.showSuccess(
+        context,
+        'settings.import_success'.tr(args: ['${cardsRaw.length}']),
+      );
     } catch (_) {
-      if (mounted) {
-        SnackBarHelper.showError(context, 'settings.import_failed'.tr());
-      }
+      if (!mounted) return;
+      SnackBarHelper.showError(context, 'settings.import_failed'.tr());
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
+
+  Map<String, dynamic> _cardToMap(CardModel c) => {
+    'id': c.id,
+    'category': c.category,
+    'front': c.front,
+    'hint': c.hint,
+    'back': c.back,
+    'isFavorite': c.isFavorite,
+    'difficulty': c.difficulty,
+    'createdAt': c.createdAt?.toUtc().toIso8601String(),
+  };
+
+  CardModel _cardFromMap(Map<String, dynamic> map) => CardModel(
+    id: map['id'] as String,
+    category: map['category'] as String?,
+    front: map['front'] as String,
+    hint: map['hint'] as String?,
+    back: map['back'] as String,
+    isFavorite: map['isFavorite'] as bool?,
+    difficulty: map['difficulty'] as int?,
+    createdAt: DateTime.tryParse(map['createdAt'] as String? ?? ''),
+  );
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final currentLocale = context.locale;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('settings.title'.tr(), style: AppTextStyles.title(context)),
-      ),
+      appBar: AppBar(title: Text('settings.title'.tr())),
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
+        child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppSizes.maxContentWidth,
-            ),
-            child: ListView(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                AppSizes.pagePadding,
-                8.h,
-                AppSizes.pagePadding,
-                24.h,
-              ),
-              children: [
-                AppSectionHeader(title: 'settings.appearance'.tr()),
-                AppSpacing.vSm,
-                BlocBuilder<AppCubit, AppState>(
-                  builder: (context, appState) {
-                    final isDark = appState.themeMode == ThemeMode.dark;
-                    return AppCard(
-                      padding: EdgeInsetsDirectional.symmetric(
-                        horizontal: 16.w,
-                        vertical: 12.h,
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            isDark
-                                ? CupertinoIcons.moon_fill
-                                : CupertinoIcons.sun_max_fill,
-                            size: AppSizes.iconMd,
-                            color: colors.accent,
-                          ),
-                          AppSpacing.hMd,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'settings.theme'.tr(),
-                                  style: AppTextStyles.subtitle(context),
-                                ),
-                                Text(
-                                  isDark
-                                      ? 'settings.theme_dark'.tr()
-                                      : 'settings.theme_light'.tr(),
-                                  style: AppTextStyles.caption(context),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch.adaptive(
-                            value: isDark,
-                            activeThumbColor: colors.accent,
-                            activeTrackColor: colors.accentSoft,
-                            onChanged: (_) {
-                              context.read<AppCubit>().toggleTheme();
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                AppSpacing.vLg,
-                AppSectionHeader(title: 'settings.language'.tr()),
-                AppSpacing.vSm,
-                AppCard(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: 16.w,
-                    vertical: 12.h,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        CupertinoIcons.globe,
-                        size: AppSizes.iconMd,
-                        color: colors.accent,
-                      ),
-                      AppSpacing.hMd,
-                      Expanded(
-                        child: Text(
-                          currentLocale.languageCode == 'ar'
-                              ? 'settings.lang_ar'.tr()
-                              : 'settings.lang_en'.tr(),
-                          style: AppTextStyles.subtitle(context),
+            constraints: BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            child: BlocBuilder<AppCubit, AppState>(
+              builder: (context, appState) {
+                return ListView(
+                  padding: EdgeInsetsDirectional.all(AppSizes.pagePadding),
+                  children: [
+                    _SectionCard(
+                      title: 'settings.appearance'.tr(),
+                      children: [
+                        _SettingLabel(
+                          icon: CupertinoIcons.paintbrush,
+                          label: 'settings.theme'.tr(),
                         ),
-                      ),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(value: 'en', label: Text('EN')),
-                          ButtonSegment(value: 'ar', label: Text('عربي')),
-                        ],
-                        selected: {currentLocale.languageCode},
-                        onSelectionChanged: (selected) {
-                          final code = selected.first;
-                          context.setLocale(Locale(code));
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                AppSpacing.vLg,
-                AppSectionHeader(title: 'settings.data'.tr()),
-                AppSpacing.vSm,
-                AppCard(
-                  padding: EdgeInsetsDirectional.all(16.w),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            CupertinoIcons.doc_on_clipboard,
-                            size: AppSizes.iconMd,
-                            color: colors.accent,
-                          ),
-                          AppSpacing.hMd,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'settings.export_title'.tr(),
-                                  style: AppTextStyles.subtitle(context),
-                                ),
-                                Text(
-                                  'settings.export_subtitle'.tr(),
-                                  style: AppTextStyles.caption(context),
-                                ),
-                              ],
+                        AppSpacing.vSm,
+                        SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          selected: {appState.themeMode},
+                          onSelectionChanged: (selection) {
+                            context.read<AppCubit>().setThemeMode(
+                              selection.first,
+                            );
+                          },
+                          segments: [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: const Icon(CupertinoIcons.device_laptop),
+                              label: Text('settings.theme_system'.tr()),
                             ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.vMd,
-                      AppSecondaryButton(
-                        label: 'common.copy'.tr(),
-                        icon: CupertinoIcons.doc_on_doc,
-                        onPressed: _exportBackup,
-                      ),
-                      AppSpacing.vLg,
-                      Divider(color: colors.hairline),
-                      AppSpacing.vLg,
-                      Row(
-                        children: [
-                          Icon(
-                            CupertinoIcons.arrow_down_doc,
-                            size: AppSizes.iconMd,
-                            color: colors.accent,
-                          ),
-                          AppSpacing.hMd,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'settings.import_title'.tr(),
-                                  style: AppTextStyles.subtitle(context),
-                                ),
-                                Text(
-                                  'settings.import_subtitle'.tr(),
-                                  style: AppTextStyles.caption(context),
-                                ),
-                              ],
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: const Icon(CupertinoIcons.sun_max),
+                              label: Text('settings.theme_light'.tr()),
                             ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.vMd,
-                      AppSecondaryButton(
-                        label: 'common.import'.tr(),
-                        icon: CupertinoIcons.arrow_down_square,
-                        onPressed: _showImportDialog,
-                      ),
-                    ],
-                  ),
-                ),
-                AppSpacing.vLg,
-                AppSectionHeader(title: 'settings.about'.tr()),
-                AppSpacing.vSm,
-                AppCard(
-                  padding: EdgeInsetsDirectional.all(16.w),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'settings.version'.tr(),
-                            style: AppTextStyles.body(context),
-                          ),
-                          Text(
-                            AppConstants.appVersion,
-                            style: AppTextStyles.caption(
-                              context,
-                              color: colors.accent,
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: const Icon(CupertinoIcons.moon),
+                              label: Text('settings.theme_dark'.tr()),
                             ),
-                          ),
-                        ],
-                      ),
-                      AppSpacing.vSm,
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          ],
+                        ),
+                        AppSpacing.vLg,
+                        _SettingLabel(
+                          icon: CupertinoIcons.globe,
+                          label: 'settings.language'.tr(),
+                        ),
+                        AppSpacing.vSm,
+                        SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          selected: {context.locale.languageCode},
+                          onSelectionChanged: (selection) {
+                            context.setLocale(Locale(selection.first));
+                          },
+                          segments: [
+                            ButtonSegment(
+                              value: 'en',
+                              label: Text('settings.lang_en'.tr()),
+                            ),
+                            ButtonSegment(
+                              value: 'ar',
+                              label: Text('settings.lang_ar'.tr()),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    AppSpacing.vLg,
+                    _SectionCard(
+                      title: 'home.daily_goal'.tr(),
+                      children: [
+                        _SettingLabel(
+                          icon: CupertinoIcons.flag,
+                          label: 'home.daily_goal'.tr(),
+                        ),
+                        AppSpacing.vSm,
+                        SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          selected: {appState.dailyGoal},
+                          onSelectionChanged: (selection) {
+                            context.read<AppCubit>().setDailyGoal(
+                              selection.first,
+                            );
+                          },
+                          segments: [
+                            for (final goal in AppConstants.dailyGoalOptions)
+                              ButtonSegment(value: goal, label: Text('$goal')),
+                          ],
+                        ),
+                      ],
+                    ),
+                    AppSpacing.vLg,
+                    _SectionCard(
+                      title: 'settings.data'.tr(),
+                      children: [
+                        Text(
+                          'settings.export_subtitle'.tr(),
+                          style: AppTextStyles.secondary(context),
+                        ),
+                        AppSpacing.vMd,
+                        AppPrimaryButton(
+                          label: 'settings.export_title'.tr(),
+                          icon: CupertinoIcons.square_arrow_up,
+                          height: AppSizes.buttonHeightSm,
+                          isLoading: _busy,
+                          onPressed: _exportBackup,
+                        ),
+                        AppSpacing.vSm,
+                        AppSecondaryButton(
+                          label: 'settings.import_title'.tr(),
+                          icon: CupertinoIcons.square_arrow_down,
+                          height: AppSizes.buttonHeightSm,
+                          onPressed: _showImportDialog,
+                        ),
+                      ],
+                    ),
+                    AppSpacing.vLg,
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'settings.engine'.tr(),
-                            style: AppTextStyles.body(context),
+                            'settings.about'.tr(),
+                            style: AppTextStyles.title(context),
                           ),
-                          Text(
-                            'settings.engine_value'.tr(),
-                            style: AppTextStyles.caption(context),
+                          AppSpacing.vMd,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'settings.version'.tr(),
+                                  style: AppTextStyles.secondary(context),
+                                ),
+                              ),
+                              Text(
+                                AppConstants.appVersion,
+                                style: AppTextStyles.body(
+                                  context,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                          AppSpacing.vSm,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'settings.engine'.tr(),
+                                  style: AppTextStyles.secondary(context),
+                                ),
+                              ),
+                              Text(
+                                'settings.engine_value'.tr(),
+                                style: AppTextStyles.caption(context),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                    AppSpacing.vXxl,
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppSectionHeader(title: title),
+          AppSpacing.vMd,
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingLabel extends StatelessWidget {
+  const _SettingLabel({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Icon(icon, size: AppSizes.iconSm, color: colors.textSecondary),
+        AppSpacing.hSm,
+        Text(label, style: AppTextStyles.body(context)),
+      ],
     );
   }
 }

@@ -6,11 +6,17 @@ import '../constants/app_constants.dart';
 
 part 'app_state.dart';
 
-/// Holds app-wide preferences such as [ThemeMode], persisted in Hive.
+/// Holds app-wide preferences such as [ThemeMode] and daily goal,
+/// persisted in the `app_settings_box` Hive box.
 class AppCubit extends Cubit<AppState> {
   AppCubit({Box<dynamic>? settingsBox})
     : _settingsBox = settingsBox,
-      super(AppInitial(themeMode: _readInitialTheme(settingsBox)));
+      super(
+        AppState(
+          themeMode: _readInitialTheme(settingsBox),
+          dailyGoal: _readInitialDailyGoal(settingsBox),
+        ),
+      );
 
   final Box<dynamic>? _settingsBox;
 
@@ -22,13 +28,16 @@ class AppCubit extends Cubit<AppState> {
     return null;
   }
 
+  static Box<dynamic>? _resolveBox(Box<dynamic>? box) {
+    if (box != null) return box;
+    if (Hive.isBoxOpen(AppConstants.appSettingsBox)) {
+      return Hive.box<dynamic>(AppConstants.appSettingsBox);
+    }
+    return null;
+  }
+
   static ThemeMode _readInitialTheme(Box<dynamic>? box) {
-    final target =
-        box ??
-        (Hive.isBoxOpen(AppConstants.appSettingsBox)
-            ? Hive.box<dynamic>(AppConstants.appSettingsBox)
-            : null);
-    final raw = target?.get(AppConstants.themeModeKey) as String?;
+    final raw = _resolveBox(box)?.get(AppConstants.themeModeKey) as String?;
     return switch (raw) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -37,14 +46,29 @@ class AppCubit extends Cubit<AppState> {
     };
   }
 
+  static int _readInitialDailyGoal(Box<dynamic>? box) {
+    final raw = _resolveBox(box)?.get(AppConstants.dailyGoalKey);
+    final value = raw is num ? raw.toInt() : null;
+    if (value != null && AppConstants.dailyGoalOptions.contains(value)) {
+      return value;
+    }
+    return AppConstants.defaultDailyGoal;
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     final serialized = switch (mode) {
       ThemeMode.light => 'light',
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     };
+    emit(state.copyWith(themeMode: mode));
     await _box?.put(AppConstants.themeModeKey, serialized);
-    emit(AppThemeChanged(themeMode: mode));
+  }
+
+  Future<void> setDailyGoal(int goal) async {
+    if (!AppConstants.dailyGoalOptions.contains(goal)) return;
+    emit(state.copyWith(dailyGoal: goal));
+    await _box?.put(AppConstants.dailyGoalKey, goal);
   }
 
   Future<void> toggleTheme() async {

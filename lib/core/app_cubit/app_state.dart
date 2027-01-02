@@ -1,15 +1,20 @@
 part of 'app_cubit.dart';
 
-sealed class AppState {
-  const AppState({required this.themeMode});
+/// Immutable app-wide preferences exposed by [AppCubit].
+@immutable
+class AppState {
+  const AppState({
+    this.themeMode = ThemeMode.dark,
+    this.dailyGoal = AppConstants.defaultDailyGoal,
+  });
 
   final ThemeMode themeMode;
-}
+  final int dailyGoal;
 
-final class AppInitial extends AppState {
-  const AppInitial({required super.themeMode});
-}
-
-final class AppThemeChanged extends AppState {
-  const AppThemeChanged({required super.themeMode});
+  AppState copyWith({ThemeMode? themeMode, int? dailyGoal}) {
+    return AppState(
+      themeMode: themeMode ?? this.themeMode,
+      dailyGoal: dailyGoal ?? this.dailyGoal,
+    );
+  }
 }

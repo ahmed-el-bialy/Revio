@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/app_cubit/app_cubit.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/routing/route_arguments.dart';
 import '../../../core/routing/route_names.dart';
@@ -32,6 +33,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fsrsRepo = FsrsRepo();
+    final dailyGoal = context.select<AppCubit, int>((c) => c.state.dailyGoal);
 
     return Scaffold(
       appBar: AppBar(
@@ -99,7 +101,7 @@ class HomeScreen extends StatelessWidget {
                         AppSpacing.vMd,
                         HomeDailyGoalCard(
                           reviewedToday: reviewedToday,
-                          targetGoal: 20,
+                          targetGoal: dailyGoal,
                         ),
                         AppSpacing.vMd,
                         HomeStatStrip(
