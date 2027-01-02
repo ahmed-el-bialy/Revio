@@ -45,7 +45,10 @@ Widget wrapTestApp(
             theme: theme ?? AppThemes.lightTheme,
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: [
+              ...GlobalMaterialLocalizations.delegates,
+              ...context.localizationDelegates,
+            ],
             home: child,
           ),
         );
@@ -76,7 +79,10 @@ Widget wrapTestRouterApp(
             theme: theme ?? AppThemes.lightTheme,
             locale: context.locale,
             supportedLocales: context.supportedLocales,
-            localizationsDelegates: context.localizationDelegates,
+            localizationsDelegates: [
+              ...GlobalMaterialLocalizations.delegates,
+              ...context.localizationDelegates,
+            ],
             routerConfig: routerConfig,
           ),
         );

@@ -72,4 +72,30 @@ void main() {
     expect(cubit.state.languageMode, AppLanguageMode.system);
     expect(cubit.state.languageMode.languageCode, isNull);
   });
+
+  testWidgets(
+    'Arabic settings controls stay within compact width and text scale',
+    (tester) async {
+      await pumpTestApp(
+        tester,
+        BlocProvider<AppCubit>.value(
+          value: AppCubit(),
+          child: const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: SettingsScreen(),
+          ),
+        ),
+        locale: const Locale('ar'),
+      );
+
+      expect(tester.takeException(), isNull);
+      final languageSelector = find.byKey(
+        const ValueKey('language_mode_selector'),
+      );
+      expect(
+        find.descendant(of: languageSelector, matching: find.text('النظام')),
+        findsOneWidget,
+      );
+    },
+  );
 }
