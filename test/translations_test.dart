@@ -29,16 +29,10 @@ void main() {
     final english = _flatten(_loadLocale('en'));
     final arabic = _flatten(_loadLocale('ar'));
 
-    final missingInArabic = english.keys
-        .toSet()
-        .difference(arabic.keys.toSet())
-        .toList()
-      ..sort();
-    final missingInEnglish = arabic.keys
-        .toSet()
-        .difference(english.keys.toSet())
-        .toList()
-      ..sort();
+    final missingInArabic =
+        english.keys.toSet().difference(arabic.keys.toSet()).toList()..sort();
+    final missingInEnglish =
+        arabic.keys.toSet().difference(english.keys.toSet()).toList()..sort();
 
     expect(
       missingInArabic,
