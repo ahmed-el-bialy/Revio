@@ -12,6 +12,14 @@ class AnswerResult {
   final double similarity;
 }
 
+/// Domain-aware answer matcher for Arabic/English flashcards.
+///
+/// A generic similarity package (for example Levenshtein/Dice helpers) would
+/// only replace one internal distance calculation. Revio also needs Arabic
+/// digit and letter normalization, diacritic/tatweel removal, Arabic/English
+/// alternatives, number words, negation conflicts, and conservative partial
+/// matching. Keeping those rules in one tested matcher avoids adding a package
+/// that does not model the flashcard domain.
 class AnswerMatcher {
   const AnswerMatcher._();
 
