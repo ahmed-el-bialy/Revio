@@ -237,6 +237,22 @@
     "about": "عن التطبيق",
     "version": "الإصدار",
     "engine": "محرك التكرار",
-    "engine_value": "FSRS-6 للمراجعة المتباعدة"
+    "engine_value": "FSRS-6 للمراجعة المتباعدة",
+    "copy_backup": "نسخ النسخة الاحتياطية",
+    "share_backup": "مشاركة النسخة الاحتياطية",
+    "share_success": "النسخة الاحتياطية جاهزة للمشاركة",
+    "restore_mode": "طريقة الاسترجاع",
+    "restore_mode_merge": "دمج",
+    "restore_mode_merge_desc": "يضيف البطاقات والموضوعات والسجل غير الموجودة على هذا الجهاز فقط",
+    "restore_mode_replace": "استبدال",
+    "restore_mode_replace_desc": "يستبدل كل البطاقات والجداول والموضوعات والسجل على هذا الجهاز",
+    "restore_report": "تم استيراد {} بطاقة، وتخطي {}، وإضافة {} موضوعًا، و{} نتيجة اختبار",
+    "backup_error_unreadable": "تعذّر قراءة نص النسخة الاحتياطية",
+    "backup_error_not_ours": "هذا الملف ليس نسخة احتياطية من Revio",
+    "backup_error_unsupported_version": "صيغة النسخة الاحتياطية غير مدعومة",
+    "backup_error_corrupt": "فشل التحقق من سلامة النسخة الاحتياطية",
+    "backup_error_newer_version": "هذه النسخة أُنشئت بإصدار أحدث من التطبيق",
+    "backup_error_malformed": "بيانات النسخة الاحتياطية غير مكتملة أو غير صالحة",
+    "backup_error_write_failed": "تعذّر حفظ البيانات المسترجعة"
   }
 }

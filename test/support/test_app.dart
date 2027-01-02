@@ -1,8 +1,22 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:revio/core/theming/app_themes.dart';
+
+/// Reads translations synchronously so widget tests never race asset loading.
+class _TestAssetLoader extends AssetLoader {
+  const _TestAssetLoader();
+
+  @override
+  Future<Map<String, dynamic>?> load(String path, Locale locale) async {
+    final file = File('$path/${locale.languageCode}.json');
+    return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+  }
+}
 
 Future<void> initTestLocalization() async {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +31,7 @@ Widget wrapTestApp(
   return EasyLocalization(
     supportedLocales: const [Locale('en'), Locale('ar')],
     path: 'assets/translations',
+    assetLoader: const _TestAssetLoader(),
     fallbackLocale: const Locale('en'),
     saveLocale: false,
     startLocale: locale,
@@ -50,7 +65,5 @@ Future<void> pumpTestApp(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(wrapTestApp(child, locale: locale));
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
 }

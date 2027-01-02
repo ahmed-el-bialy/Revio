@@ -1,156 +1,51 @@
-import 'dart:convert';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_cubit/app_cubit.dart';
 import '../../../core/constants/app_constants.dart';
-import '../../../core/helpers/snackbar_helper.dart';
 import '../../../core/theming/app_sizes.dart';
 import '../../../core/theming/app_spacing.dart';
 import '../../../core/theming/app_text_styles.dart';
 import '../../../core/theming/app_theme_extension.dart';
-import '../../../core/widgets/app_buttons.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_section_header.dart';
-import '../../cards/data/models/card_model.dart';
-import '../../cards/data/repo/cards_repo.dart';
 import '../../cards/logic/get_all_cards_cubit.dart';
-import '../../study/data/fsrs_repo.dart';
+import '../../quiz/logic/quiz_history_cubit.dart';
+import '../backup/backup_repository.dart';
+import '../backup/backup_share_gateway.dart';
+import 'widgets/backup_actions_card.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.backupRepository, this.shareGateway});
+
+  final BackupRepository? backupRepository;
+  final BackupShareGateway? shareGateway;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _importController = TextEditingController();
-  final _fsrsRepo = FsrsRepo();
-  bool _busy = false;
+  late final BackupRepository _backupRepository =
+      widget.backupRepository ?? BackupRepository();
+  late final BackupShareGateway _shareGateway =
+      widget.shareGateway ?? const SystemBackupShareGateway();
 
-  @override
-  void dispose() {
-    _importController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _exportBackup() async {
-    if (_busy) return;
-    setState(() => _busy = true);
+  void _onRestored() {
+    if (!mounted) return;
     try {
-      final cards = await CardsRepo().getAllCards();
-      final payload = <String, dynamic>{
-        'app': AppConstants.appName,
-        'version': AppConstants.appVersion,
-        'exported_at': DateTime.now().toUtc().toIso8601String(),
-        'cards': cards.map(_cardToMap).toList(),
-        'fsrs': _fsrsRepo.exportAll(),
-      };
-      const encoder = JsonEncoder.withIndent('  ');
-      await Clipboard.setData(ClipboardData(text: encoder.convert(payload)));
-      if (!mounted) return;
-      SnackBarHelper.showSuccess(context, 'settings.export_copied'.tr());
-    } catch (_) {
-      if (!mounted) return;
-      SnackBarHelper.showError(context, 'common.error_generic'.tr());
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _showImportDialog() async {
-    _importController.clear();
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          'settings.import_title'.tr(),
-          style: AppTextStyles.title(context),
-        ),
-        content: SizedBox(
-          width: 420,
-          child: TextField(
-            controller: _importController,
-            maxLines: 6,
-            decoration: InputDecoration(hintText: 'settings.import_hint'.tr()),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text('common.cancel'.tr()),
-          ),
-          FilledButton(
-            onPressed: () {
-              final raw = _importController.text;
-              Navigator.of(dialogContext).pop();
-              _processImport(raw);
-            },
-            child: Text('common.import'.tr()),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _processImport(String raw) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) throw const FormatException('Expected an object');
-      final cardsRaw = decoded['cards'];
-      final fsrsRaw = decoded['fsrs'];
-      if (cardsRaw is! List || fsrsRaw is! Map) {
-        throw const FormatException('Missing cards or fsrs');
-      }
-      final repo = CardsRepo();
-      for (final item in cardsRaw) {
-        final map = Map<String, dynamic>.from(item as Map);
-        final card = _cardFromMap(map);
-        await repo.saveCard(card);
-      }
-      await _fsrsRepo.importAll(Map<String, dynamic>.from(fsrsRaw));
-      if (!mounted) return;
       context.read<GetAllCardsCubit>().fetchAllCards();
-      SnackBarHelper.showSuccess(
-        context,
-        'settings.import_success'.tr(args: ['${cardsRaw.length}']),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      SnackBarHelper.showError(context, 'settings.import_failed'.tr());
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    } on Exception catch (_) {
+      // Settings can be rendered standalone in tests without the cards cubit.
+    }
+    try {
+      context.read<QuizHistoryCubit>().loadHistory();
+    } on Exception catch (_) {
+      // Settings can be rendered standalone in tests without the history cubit.
     }
   }
-
-  Map<String, dynamic> _cardToMap(CardModel c) => {
-    'id': c.id,
-    'category': c.category,
-    'front': c.front,
-    'hint': c.hint,
-    'back': c.back,
-    'isFavorite': c.isFavorite,
-    'difficulty': c.difficulty,
-    'createdAt': c.createdAt?.toUtc().toIso8601String(),
-  };
-
-  CardModel _cardFromMap(Map<String, dynamic> map) => CardModel(
-    id: map['id'] as String,
-    category: map['category'] as String?,
-    front: map['front'] as String,
-    hint: map['hint'] as String?,
-    back: map['back'] as String,
-    isFavorite: map['isFavorite'] as bool?,
-    difficulty: map['difficulty'] as int?,
-    createdAt: DateTime.tryParse(map['createdAt'] as String? ?? ''),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -254,24 +149,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _SectionCard(
                       title: 'settings.data'.tr(),
                       children: [
-                        Text(
-                          'settings.export_subtitle'.tr(),
-                          style: AppTextStyles.secondary(context),
-                        ),
-                        AppSpacing.vMd,
-                        AppPrimaryButton(
-                          label: 'settings.export_title'.tr(),
-                          icon: CupertinoIcons.square_arrow_up,
-                          height: AppSizes.buttonHeightSm,
-                          isLoading: _busy,
-                          onPressed: _exportBackup,
-                        ),
-                        AppSpacing.vSm,
-                        AppSecondaryButton(
-                          label: 'settings.import_title'.tr(),
-                          icon: CupertinoIcons.square_arrow_down,
-                          height: AppSizes.buttonHeightSm,
-                          onPressed: _showImportDialog,
+                        BackupActionsCard(
+                          repository: _backupRepository,
+                          shareGateway: _shareGateway,
+                          onRestored: (_) => _onRestored(),
                         ),
                       ],
                     ),

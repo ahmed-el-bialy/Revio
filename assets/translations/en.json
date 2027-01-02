@@ -237,6 +237,22 @@
     "about": "About",
     "version": "Version",
     "engine": "Scheduling engine",
-    "engine_value": "FSRS-6 spaced repetition"
+    "engine_value": "FSRS-6 spaced repetition",
+    "copy_backup": "Copy backup",
+    "share_backup": "Share backup",
+    "share_success": "Backup ready to share",
+    "restore_mode": "Restore mode",
+    "restore_mode_merge": "Merge",
+    "restore_mode_merge_desc": "Adds only cards, topics, and history missing from this device",
+    "restore_mode_replace": "Replace",
+    "restore_mode_replace_desc": "Replaces all cards, schedules, topics, and history on this device",
+    "restore_report": "Imported {} cards, skipped {}, added {} topics, {} quiz results",
+    "backup_error_unreadable": "Could not read the backup text",
+    "backup_error_not_ours": "This file is not a Revio backup",
+    "backup_error_unsupported_version": "This backup format is not supported",
+    "backup_error_corrupt": "Backup checksum check failed",
+    "backup_error_newer_version": "This backup was created by a newer app version",
+    "backup_error_malformed": "Backup data is incomplete or invalid",
+    "backup_error_write_failed": "Could not save the restored data"
   }
 }
