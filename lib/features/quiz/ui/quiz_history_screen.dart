@@ -14,6 +14,7 @@ import '../../../core/widgets/app_confirm_dialog.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../data/models/quiz_result_model.dart';
 import '../logic/quiz_history_cubit.dart';
+import 'helpers/quiz_mode_label.dart';
 
 class QuizHistoryScreen extends StatelessWidget {
   const QuizHistoryScreen({super.key});
@@ -145,7 +146,10 @@ class _HistoryItemTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(result.modeName, style: AppTextStyles.subtitle(context)),
+                Text(
+                  localizedQuizModeName(result.modeName),
+                  style: AppTextStyles.subtitle(context),
+                ),
                 AppSpacing.vXs,
                 Text(
                   '${'history.score_value'.tr(args: ['${result.correctCount}', '${result.totalCards}'])} · $dateStr',
