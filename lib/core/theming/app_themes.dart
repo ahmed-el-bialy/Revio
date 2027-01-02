@@ -1,140 +1,180 @@
-// ignore: depend_on_referenced_packages
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'app_colors.dart';
+import 'app_sizes.dart';
+import 'app_theme_extension.dart';
 
 class AppThemes {
-  static ThemeData get darkTheme => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: AppColors.darkBackground,
-    fontFamily: 'Manrope',
-    colorScheme: const ColorScheme.dark(
-      primary: AppColors.primaryCyan,
-      secondary: AppColors.indigoAccent,
-      surface: AppColors.surfaceDark,
-      error: AppColors.errorRed,
-      onPrimary: AppColors.darkBackground,
-      onSurface: AppColors.white,
-    ),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: true,
-      iconTheme: IconThemeData(color: AppColors.white),
-      titleTextStyle: TextStyle(
-        fontFamily: 'Manrope',
-        fontWeight: FontWeight.w700,
-        color: AppColors.white,
+  const AppThemes._();
+
+  static ThemeData get darkTheme => _buildTheme(
+        brightness: Brightness.dark,
+        ext: AppThemeExtension.dark,
+      );
+
+  static ThemeData get lightTheme => _buildTheme(
+        brightness: Brightness.light,
+        ext: AppThemeExtension.light,
+      );
+
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required AppThemeExtension ext,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final baseTextTheme = isDark
+        ? ThemeData.dark(useMaterial3: true).textTheme
+        : ThemeData.light(useMaterial3: true).textTheme;
+
+    final colorScheme = ColorScheme(
+      brightness: brightness,
+      primary: ext.accent,
+      onPrimary: ext.onAccent,
+      secondary: ext.accent,
+      onSecondary: ext.onAccent,
+      error: ext.error,
+      onError: isDark ? const Color(0xFF1A0707) : Colors.white,
+      surface: ext.surface,
+      onSurface: ext.textPrimary,
+      surfaceContainerHighest: ext.elevatedSurface,
+      onSurfaceVariant: ext.textSecondary,
+      outline: ext.hairline,
+      outlineVariant: ext.hairline,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: ext.scaffoldBg,
+      canvasColor: ext.surface,
+      dividerColor: ext.hairline,
+      textTheme: GoogleFonts.ibmPlexSansArabicTextTheme(baseTextTheme).apply(
+        bodyColor: ext.textPrimary,
+        displayColor: ext.textPrimary,
       ),
-    ),
-    cardTheme: CardThemeData(
-      color: AppColors.cardSurface,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: AppColors.white.withValues(alpha: 0.06)),
-      ),
-      margin: EdgeInsets.zero,
-    ),
-    snackBarTheme: SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.cardSurface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16.r),
-        side: BorderSide(color: AppColors.white.withValues(alpha: 0.08)),
-      ),
-      contentTextStyle: const TextStyle(
-        color: AppColors.white,
-        fontFamily: 'Manrope',
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: AppColors.surfaceDark,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.r),
-        side: BorderSide(
-          color: AppColors.white.withValues(alpha: 0.08),
-          width: 1.0,
-        ),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: AppColors.cardSurface,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.r),
-        borderSide: BorderSide(color: AppColors.white.withValues(alpha: 0.08)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.r),
-        borderSide: BorderSide(color: AppColors.white.withValues(alpha: 0.08)),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14.r),
-        borderSide: const BorderSide(color: AppColors.primaryCyan, width: 1.5),
-      ),
-      hintStyle: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 14.sp,
-        color: AppColors.lavenderGray.withValues(alpha: 0.5),
-      ),
-      contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
-    ),
-    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: AppColors.surfaceDark,
-      selectedItemColor: AppColors.primaryCyan,
-      unselectedItemColor: AppColors.warmGray,
-      elevation: 0,
-      type: BottomNavigationBarType.fixed,
-    ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primaryCyan,
-        foregroundColor: AppColors.darkBackground,
+      extensions: [ext],
+      appBarTheme: AppBarTheme(
+        backgroundColor: ext.scaffoldBg,
+        surfaceTintColor: Colors.transparent,
+        foregroundColor: ext.textPrimary,
         elevation: 0,
-        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 14.h),
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        iconTheme: IconThemeData(color: ext.textPrimary, size: 22),
+      ),
+      cardTheme: CardThemeData(
+        color: ext.cardSurface,
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        textStyle: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 15.sp,
-          fontWeight: FontWeight.w700,
+          borderRadius: BorderRadius.circular(AppSizes.radiusLg),
+          side: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
         ),
       ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: AppColors.primaryCyan,
-        textStyle: TextStyle(
-          fontFamily: 'Manrope',
-          fontSize: 14.sp,
-          fontWeight: FontWeight.w600,
-          decoration: TextDecoration.none,
+      dividerTheme: DividerThemeData(
+        color: ext.hairline,
+        thickness: 1,
+        space: 1,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: ext.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+          side: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
         ),
       ),
-    ),
-    dividerTheme: DividerThemeData(
-      color: AppColors.white.withValues(alpha: 0.06),
-      thickness: 1,
-      space: 0,
-    ),
-    chipTheme: ChipThemeData(
-      backgroundColor: AppColors.cardSurface,
-      selectedColor: AppColors.primaryCyan.withValues(alpha: 0.15),
-      side: BorderSide(color: AppColors.white.withValues(alpha: 0.08)),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12.r),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: ext.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        modalBackgroundColor: ext.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusXl)),
+        ),
       ),
-      labelStyle: TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 13.sp,
-        fontWeight: FontWeight.w500,
+      drawerTheme: DrawerThemeData(
+        backgroundColor: ext.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
       ),
-    ),
-  );
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: ext.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 64,
+        indicatorColor: ext.accentSoft,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: ext.accent, size: 22);
+          }
+          return IconThemeData(color: ext.textMuted, size: 22);
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final base = GoogleFonts.ibmPlexSansArabic(
+            fontSize: 11.5,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? ext.accent
+                : ext.textMuted,
+          );
+          return base;
+        }),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: ext.elevatedSurface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          borderSide: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          borderSide: BorderSide(color: ext.hairline, width: AppSizes.hairlineWidth),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          borderSide: BorderSide(color: ext.accent, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          borderSide: BorderSide(color: ext.error, width: 1.2),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          borderSide: BorderSide(color: ext.error, width: 1.5),
+        ),
+        hintStyle: GoogleFonts.ibmPlexSansArabic(
+          color: ext.textMuted,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        elevation: 0,
+        backgroundColor: ext.elevatedSurface,
+        contentTextStyle: GoogleFonts.ibmPlexSansArabic(
+          color: ext.textPrimary,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          side: BorderSide(color: ext.hairline),
+        ),
+      ),
+      splashFactory: InkRipple.splashFactory,
+      highlightColor: Colors.transparent,
+    );
+  }
 }

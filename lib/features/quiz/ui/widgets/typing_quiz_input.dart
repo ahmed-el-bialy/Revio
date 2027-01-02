@@ -1,24 +1,49 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
 import '../../../../core/widgets/app_buttons.dart';
 
-class TypingQuizInput extends StatelessWidget {
-  final TextEditingController controller;
-  final bool isAnswered;
-  final VoidCallback onSubmit;
-  final VoidCallback onSkip;
-
+class TypingQuizInput extends StatefulWidget {
   const TypingQuizInput({
     super.key,
-    required this.controller,
+    required this.cardId,
     required this.isAnswered,
     required this.onSubmit,
-    required this.onSkip,
   });
+
+  final String cardId;
+  final bool isAnswered;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  State<TypingQuizInput> createState() => _TypingQuizInputState();
+}
+
+class _TypingQuizInputState extends State<TypingQuizInput> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void didUpdateWidget(covariant TypingQuizInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cardId != widget.cardId) {
+      _controller.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    if (value.isEmpty || widget.isAnswered) return;
+    widget.onSubmit(value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,53 +51,20 @@ class TypingQuizInput extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
-          controller: controller,
-          readOnly: isAnswered,
+          controller: _controller,
+          enabled: !widget.isAnswered,
           textInputAction: TextInputAction.done,
-          style: AppStyles.font16WhiteSemiBold,
+          onSubmitted: (_) => _submit(),
+          style: AppTextStyles.body(context),
           decoration: InputDecoration(
-            hintText: isAnswered ? 'Answer submitted' : 'Type your answer...',
-            hintStyle: AppStyles.font14White70,
-            filled: true,
-            fillColor: AppColors.oceanBlue.withValues(alpha: 0.5),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: BorderSide.none,
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14.r),
-              borderSide: const BorderSide(
-                color: AppColors.primaryCyan,
-                width: 1.5,
-              ),
-            ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: 16.w,
-              vertical: 14.h,
-            ),
+            hintText: 'quiz.type_answer_hint'.tr(),
+            fillColor: context.colors.cardSurface,
           ),
-          onSubmitted: (_) {
-            if (!isAnswered) onSubmit();
-          },
         ),
-        verticalSpacing(12),
-        Row(
-          children: [
-            Expanded(
-              flex: 2,
-              child: AppButton.primary(
-                label: 'Check answer',
-                onPressed: isAnswered ? null : onSubmit,
-              ),
-            ),
-            horizontalSpacing(10),
-            Expanded(
-              child: AppButton.secondary(
-                label: 'Skip',
-                onPressed: isAnswered ? null : onSkip,
-              ),
-            ),
-          ],
+        AppSpacing.vMd,
+        AppPrimaryButton(
+          label: 'quiz.submit_answer'.tr(),
+          onPressed: widget.isAnswered ? null : _submit,
         ),
       ],
     );

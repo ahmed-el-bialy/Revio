@@ -1,20 +1,52 @@
 enum MatchType { exact, numeric, partial, fuzzy, alternative, wrong }
 
 class AnswerResult {
-  final bool isCorrect;
-  final MatchType matchType;
-  final double similarity;
-
   const AnswerResult({
     required this.isCorrect,
     required this.matchType,
     required this.similarity,
   });
+
+  final bool isCorrect;
+  final MatchType matchType;
+  final double similarity;
 }
 
 class AnswerMatcher {
-  static const _articles = {'a', 'an', 'the'};
-  static const _splitPattern = r'\s*(?:/|\||;|,|\bor\b)\s*';
+  const AnswerMatcher._();
+
+  static const _englishArticles = {'a', 'an', 'the'};
+  static const _splitPattern = r'\s*(?:/|\||;|،|,|\bor\b|\bأو\b|\bاو\b)\s*';
+
+  static final RegExp _arabicDiacritics =
+      RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]');
+  static final RegExp _nonWordUnicode =
+      RegExp(r'[^\p{L}\p{N}\s]', unicode: true);
+  static final RegExp _multiSpace = RegExp(r'\s+');
+  static final RegExp _splitNonWord = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
+
+  static const Map<String, String> _arabicDigits = {
+    '٠': '0',
+    '١': '1',
+    '٢': '2',
+    '٣': '3',
+    '٤': '4',
+    '٥': '5',
+    '٦': '6',
+    '٧': '7',
+    '٨': '8',
+    '٩': '9',
+    '۰': '0',
+    '۱': '1',
+    '۲': '2',
+    '۳': '3',
+    '۴': '4',
+    '۵': '5',
+    '۶': '6',
+    '۷': '7',
+    '۸': '8',
+    '۹': '9',
+  };
 
   static bool isCorrect({
     required String userAnswer,
@@ -101,18 +133,47 @@ class AnswerMatcher {
 
   static String _normalize(String str) {
     var value = str.toLowerCase().trim();
-    value = value.replaceAll(RegExp(r'[^\w\s]'), ' ');
-    value = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+    value = _normalizeDigits(value);
+    value = _normalizeArabic(value);
+    value = value.replaceAll(_nonWordUnicode, ' ');
+    value = value.replaceAll(_multiSpace, ' ').trim();
 
     final words = value.split(' ').where((word) => word.isNotEmpty).toList();
-    if (words.length > 1 && _articles.contains(words.first)) {
+    if (words.length > 1 && _englishArticles.contains(words.first)) {
       words.removeAt(0);
     }
-    return words.join(' ');
+    final normalizedWords = words.map(_stripArabicDefiniteArticle).toList();
+    return normalizedWords.join(' ');
+  }
+
+  static String _normalizeDigits(String input) {
+    final buffer = StringBuffer();
+    for (final rune in input.runes) {
+      final ch = String.fromCharCode(rune);
+      buffer.write(_arabicDigits[ch] ?? ch);
+    }
+    return buffer.toString();
+  }
+
+  static String _normalizeArabic(String input) {
+    return input
+        .replaceAll(_arabicDiacritics, '')
+        .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي');
+  }
+
+  static String _stripArabicDefiniteArticle(String word) {
+    if (word.startsWith('ال') && word.length > 4) {
+      return word.substring(2);
+    }
+    return word;
   }
 
   static Iterable<String> _splitAlternatives(String raw) {
-    return raw.split(RegExp(_splitPattern, caseSensitive: false));
+    return raw.split(RegExp(_splitPattern, caseSensitive: false, unicode: true));
   }
 
   static num? _extractPureNumber(String str) {
@@ -131,6 +192,20 @@ class AnswerMatcher {
       'eight': 8,
       'nine': 9,
       'ten': 10,
+      'صفر': 0,
+      'واحد': 1,
+      'اثنان': 2,
+      'اثنين': 2,
+      'تنين': 2,
+      'ثلاثه': 3,
+      'تلاته': 3,
+      'اربعه': 4,
+      'خمسه': 5,
+      'سته': 6,
+      'سبعه': 7,
+      'ثمانيه': 8,
+      'تسعه': 9,
+      'عشره': 10,
     };
 
     return words[str];
@@ -143,14 +218,22 @@ class AnswerMatcher {
       'never',
       'non',
       'without',
-      "dont",
-      "isn't",
-      "isnt",
-      "arent",
-      "cannot",
+      'dont',
+      'isnt',
+      'arent',
+      'cannot',
+      'لا',
+      'ليس',
+      'ليست',
+      'لم',
+      'لن',
+      'غير',
+      'بدون',
+      'مش',
+      'ما',
     };
-    final words1 = s1.split(RegExp(r'\W+')).toSet();
-    final words2 = s2.split(RegExp(r'\W+')).toSet();
+    final words1 = s1.split(_splitNonWord).where((w) => w.isNotEmpty).toSet();
+    final words2 = s2.split(_splitNonWord).where((w) => w.isNotEmpty).toSet();
 
     final hasNeg1 = words1.any(negations.contains);
     final hasNeg2 = words2.any(negations.contains);

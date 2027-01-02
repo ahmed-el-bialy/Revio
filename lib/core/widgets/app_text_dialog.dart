@@ -1,56 +1,52 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/routing_extension.dart';
-import '../helpers/spacing.dart';
-import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 import 'app_buttons.dart';
 
-class AppTextDialog extends StatefulWidget {
-  final String title;
-  final String subtitle;
-  final String hint;
-  final String confirmLabel;
-  final IconData icon;
-  final String initialValue;
-  final Future<String?> Function(String value) onSubmit;
+Future<String?> showAppTextDialog({
+  required BuildContext context,
+  required String title,
+  required String hintText,
+  String initialValue = '',
+  String? confirmLabel,
+  String? Function(String value)? validator,
+  int maxLines = 1,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => AppTextDialog(
+      title: title,
+      hintText: hintText,
+      initialValue: initialValue,
+      confirmLabel: confirmLabel ?? 'common.save'.tr(),
+      validator: validator,
+      maxLines: maxLines,
+    ),
+  );
+}
 
+class AppTextDialog extends StatefulWidget {
   const AppTextDialog({
     super.key,
     required this.title,
-    required this.subtitle,
-    required this.hint,
+    required this.hintText,
     required this.confirmLabel,
-    required this.onSubmit,
-    this.icon = CupertinoIcons.tag_fill,
     this.initialValue = '',
+    this.validator,
+    this.maxLines = 1,
   });
 
-  static Future<String?> show(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required String hint,
-    required String confirmLabel,
-    required Future<String?> Function(String value) onSubmit,
-    IconData icon = CupertinoIcons.tag_fill,
-    String initialValue = '',
-  }) {
-    return showDialog<String>(
-      context: context,
-      builder: (_) => AppTextDialog(
-        title: title,
-        subtitle: subtitle,
-        hint: hint,
-        confirmLabel: confirmLabel,
-        onSubmit: onSubmit,
-        icon: icon,
-        initialValue: initialValue,
-      ),
-    );
-  }
+  final String title;
+  final String hintText;
+  final String initialValue;
+  final String confirmLabel;
+  final String? Function(String value)? validator;
+  final int maxLines;
 
   @override
   State<AppTextDialog> createState() => _AppTextDialogState();
@@ -58,8 +54,7 @@ class AppTextDialog extends StatefulWidget {
 
 class _AppTextDialogState extends State<AppTextDialog> {
   late final TextEditingController _controller;
-  String? _errorMessage;
-  bool _submitting = false;
+  String? _errorText;
 
   @override
   void initState() {
@@ -73,131 +68,65 @@ class _AppTextDialogState extends State<AppTextDialog> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    final value = _controller.text.trim();
-    if (value.isEmpty) {
-      setState(() => _errorMessage = 'Please enter a name');
-      return;
-    }
-
-    setState(() {
-      _submitting = true;
-      _errorMessage = null;
-    });
-
-    final error = await widget.onSubmit(value);
-    if (!mounted) return;
-
+  void _submit() {
+    final trimmed = _controller.text.trim();
+    final error = widget.validator?.call(trimmed);
     if (error != null) {
-      setState(() {
-        _errorMessage = error;
-        _submitting = false;
-      });
+      setState(() => _errorText = error);
       return;
     }
-
-    context.pop(value);
+    if (trimmed.isEmpty) return;
+    Navigator.of(context).pop(trimmed);
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Dialog(
-      backgroundColor: AppColors.surfaceDark,
       insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.r),
-        side: BorderSide(
-          color: AppColors.primaryCyan.withValues(alpha: 0.35),
-          width: 1.5,
-        ),
-      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 16.h),
+        padding: EdgeInsetsDirectional.all(20.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(8.w),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryCyan.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  child: Icon(
-                    widget.icon,
-                    color: AppColors.primaryCyan,
-                    size: 18.sp,
-                  ),
-                ),
-                horizontalSpacing(10),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: AppStyles.font18BoldIndigoAccent.copyWith(
-                      fontSize: 18.sp,
-                      color: AppColors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            verticalSpacing(10),
-            Text(
-              widget.subtitle,
-              style: AppStyles.font14White70.copyWith(fontSize: 13.sp),
-            ),
-            verticalSpacing(16),
+            Text(widget.title, style: AppTextStyles.title(context)),
+            AppSpacing.vLg,
             TextField(
               controller: _controller,
               autofocus: true,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              style: AppStyles.font16WhiteSemiBold,
+              maxLines: widget.maxLines,
+              style: AppTextStyles.body(context),
+              textInputAction: widget.maxLines == 1
+                  ? TextInputAction.done
+                  : TextInputAction.newline,
+              onSubmitted: widget.maxLines == 1 ? (_) => _submit() : null,
               onChanged: (_) {
-                if (_errorMessage != null) {
-                  setState(() => _errorMessage = null);
-                }
+                if (_errorText != null) setState(() => _errorText = null);
               },
               decoration: InputDecoration(
-                hintText: widget.hint,
-                hintStyle: AppStyles.font14White70,
-                filled: true,
-                fillColor: AppColors.cardSurface,
-                errorText: _errorMessage,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14.r),
-                  borderSide: const BorderSide(
-                    color: AppColors.primaryCyan,
-                    width: 1.5,
-                  ),
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 14.h,
-                ),
+                hintText: widget.hintText,
+                errorText: _errorText,
+                errorStyle: AppTextStyles.caption(context, color: colors.error),
               ),
             ),
-            verticalSpacing(18),
+            AppSpacing.vXl,
             Row(
               children: [
                 Expanded(
-                  child: AppButton.secondary(
-                    label: 'Cancel',
-                    onPressed: _submitting ? null : () => context.pop(),
+                  child: AppSecondaryButton(
+                    label: 'common.cancel'.tr(),
+                    height: AppSizes.buttonHeightSm,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),
-                horizontalSpacing(12),
+                AppSpacing.hMd,
                 Expanded(
-                  child: AppButton.primary(
+                  child: AppPrimaryButton(
                     label: widget.confirmLabel,
-                    loading: _submitting,
-                    onPressed: _submitting ? null : _submit,
+                    height: AppSizes.buttonHeightSm,
+                    onPressed: _submit,
                   ),
                 ),
               ],

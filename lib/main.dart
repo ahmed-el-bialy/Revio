@@ -1,40 +1,52 @@
-
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/app_cubit/app_cubit.dart';
 import 'core/constants/app_constants.dart';
 import 'core/routing/app_router.dart';
 import 'core/theming/app_themes.dart';
 import 'features/cards/data/models/card_model.dart';
 import 'features/cards/data/repo/cards_repo.dart';
 import 'features/cards/logic/get_all_cards_cubit.dart';
+import 'features/quiz/data/repo/quiz_history_repo.dart';
+import 'features/quiz/logic/quiz_history_cubit.dart';
 import 'hive_registrar.g.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await EasyLocalization.ensureInitialized();
 
-  // Catch framework errors for debugging
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
   };
 
   await Hive.initFlutter();
   Hive.registerAdapters();
-
   await _openHiveBoxes();
 
-  runApp(Revio(appRouter: AppRouter()));
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('en'),
+      saveLocale: true,
+      child: const Revio(),
+    ),
+  );
 }
 
 /// Opens all Hive boxes with per-box error recovery.
 /// If a box is corrupted, it is deleted and re-opened cleanly.
 Future<void> _openHiveBoxes() async {
-  await _safeOpenBox<CardModel>('flash_cards_box');
-  await _safeOpenBox<String>('custom_categories_box');
-  await _safeOpenBox<String>('deleted_core_categories_box');
-  await _safeOpenBox<dynamic>('quiz_history_box');
+  await _safeOpenBox<CardModel>(AppConstants.cardsBox);
+  await _safeOpenBox<String>(AppConstants.customCategoriesBox);
+  await _safeOpenBox<String>(AppConstants.deletedCoreCategoriesBox);
+  await _safeOpenBox<dynamic>(AppConstants.quizHistoryBox);
+  await _safeOpenBox<dynamic>(AppConstants.appSettingsBox);
+  await _safeOpenBox<dynamic>(AppConstants.fsrsCardsBox);
 }
 
 Future<void> _safeOpenBox<T>(String boxName) async {
@@ -49,9 +61,7 @@ Future<void> _safeOpenBox<T>(String boxName) async {
 }
 
 class Revio extends StatelessWidget {
-  const Revio({super.key, required this.appRouter});
-
-  final AppRouter appRouter;
+  const Revio({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -59,18 +69,37 @@ class Revio extends StatelessWidget {
       designSize: const Size(360, 690),
       minTextAdapt: true,
       splitScreenMode: true,
-      builder: (_, child) {
-        return BlocProvider(
-          create: (context) => GetAllCardsCubit(CardsRepo())..fetchAllCards(),
-          child: MaterialApp(
-            initialRoute: AppConstants.homeScreen,
-            onGenerateRoute: appRouter.generateRoute,
-            debugShowCheckedModeBanner: false,
-            theme: AppThemes.darkTheme,
+      builder: (_, _) {
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider<AppCubit>(create: (_) => AppCubit()),
+            BlocProvider<GetAllCardsCubit>(
+              create: (_) => GetAllCardsCubit(CardsRepo())..fetchAllCards(),
+            ),
+            BlocProvider<QuizHistoryCubit>(
+              create: (_) => QuizHistoryCubit(QuizHistoryRepo())..loadHistory(),
+            ),
+          ],
+          child: BlocBuilder<AppCubit, AppState>(
+            builder: (context, appState) {
+              return MaterialApp.router(
+                title: AppConstants.appName,
+                debugShowCheckedModeBanner: false,
+                routerConfig: AppRouter.router,
+                theme: AppThemes.lightTheme,
+                darkTheme: AppThemes.darkTheme,
+                themeMode: appState.themeMode,
+                localizationsDelegates: [
+                  ...GlobalMaterialLocalizations.delegates,
+                  ...context.localizationDelegates,
+                ],
+                supportedLocales: context.supportedLocales,
+                locale: context.locale,
+              );
+            },
           ),
         );
       },
     );
   }
 }
-

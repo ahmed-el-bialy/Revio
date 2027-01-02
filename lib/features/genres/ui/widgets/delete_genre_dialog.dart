@@ -1,25 +1,18 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/helpers/topic_localizer.dart';
 import '../../../../core/widgets/app_confirm_dialog.dart';
 
-class DeleteGenreDialog {
-  static Future<bool> show(
-    BuildContext context, {
-    required String genre,
-    int cardCount = 0,
-  }) {
-    final cardText = cardCount == 1 ? '1 flashcard' : '$cardCount flashcards';
-    final message = cardCount > 0
-        ? "Deleting '$genre' will move $cardText to 'No Topic'."
-        : "Deleting '$genre' will not affect any existing flashcards.";
-
-    return AppConfirmDialog.show(
-      context,
-      title: 'Delete Topic?',
-      message: message,
-      confirmLabel: 'Delete',
-      icon: CupertinoIcons.trash_fill,
-      isDestructive: true,
-    );
-  }
+Future<bool> showDeleteGenreDialog(
+  BuildContext context, {
+  required String topicName,
+}) {
+  return showAppConfirmDialog(
+    context: context,
+    title: 'topics.delete_topic'.tr(),
+    message: 'topics.delete_topic_confirm'.tr(args: [localizeTopic(topicName)]),
+    confirmLabel: 'common.delete'.tr(),
+    isDestructive: true,
+  );
 }

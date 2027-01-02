@@ -1,113 +1,98 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
+import '../../../../core/helpers/topic_localizer.dart';
 import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
 import '../../../../core/widgets/app_card.dart';
 
 class GenreCardItem extends StatelessWidget {
-  final String genre;
-  final int cardCount;
-  final bool isDefault;
-  final Color color;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
   const GenreCardItem({
     super.key,
-    required this.genre,
+    required this.category,
     required this.cardCount,
-    required this.isDefault,
-    required this.color,
-    required this.onEdit,
+    required this.isSystemDefault,
+    required this.onTap,
+    required this.onRename,
     required this.onDelete,
   });
 
+  final String category;
+  final int cardCount;
+  final bool isSystemDefault;
+  final VoidCallback onTap;
+  final VoidCallback onRename;
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final dotColor = AppColors.dotForCategory(category, colors.accent);
+    final countText = cardCount == 1
+        ? 'common.card_singular'.tr()
+        : 'common.cards_count'.tr(args: ['$cardCount']);
+
     return AppCard(
-      borderRadius: 18,
-      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 14.h),
+      onTap: onTap,
+      padding: EdgeInsetsDirectional.fromSTEB(14.w, 12.h, 6.w, 12.h),
       child: Row(
         children: [
           Container(
-            width: 14.w,
-            height: 14.h,
-            decoration: BoxDecoration(
-              color: color,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.5),
-                  blurRadius: 6,
-                ),
-              ],
-            ),
+            width: 10.r,
+            height: 10.r,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
           ),
-          horizontalSpacing(14),
+          AppSpacing.hMd,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  genre,
-                  style: AppStyles.font18WhiteMedium.copyWith(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  localizeTopic(category),
+                  style: AppTextStyles.subtitle(context),
                 ),
-                verticalSpacing(3),
-                Text(
-                  "$cardCount ${cardCount == 1 ? 'card' : 'cards'}",
-                  style: AppStyles.font13GrayMedium.copyWith(
-                    color: AppColors.lavenderGray,
-                    fontSize: 12.sp,
-                  ),
-                ),
+                AppSpacing.vXs,
+                Text(countText, style: AppTextStyles.caption(context)),
               ],
             ),
           ),
-          if (!isDefault) ...[
+          if (!isSystemDefault) ...[
             IconButton(
+              onPressed: onRename,
+              tooltip: 'common.rename'.tr(),
+              visualDensity: VisualDensity.compact,
               icon: Icon(
                 CupertinoIcons.pencil,
-                color: AppColors.primaryCyan,
-                size: 18.sp,
+                size: AppSizes.iconSm,
+                color: colors.textSecondary,
               ),
-              onPressed: onEdit,
-              constraints: const BoxConstraints(),
-              padding: EdgeInsets.all(6.w),
             ),
-            horizontalSpacing(6),
             IconButton(
+              onPressed: onDelete,
+              tooltip: 'common.delete'.tr(),
+              visualDensity: VisualDensity.compact,
               icon: Icon(
                 CupertinoIcons.trash,
-                color: AppColors.errorRed,
-                size: 18.sp,
-              ),
-              onPressed: onDelete,
-              constraints: const BoxConstraints(),
-              padding: EdgeInsets.all(6.w),
-            ),
-          ] else ...[
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-              child: Text(
-                "Default",
-                style: AppStyles.font11GrayRegular.copyWith(
-                  color: AppColors.lavenderGray,
-                  fontWeight: FontWeight.w600,
-                ),
+                size: AppSizes.iconXs + 2,
+                color: colors.textMuted,
               ),
             ),
-          ],
+          ] else
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: 8.w),
+              child: Icon(
+                context.isRtl
+                    ? CupertinoIcons.chevron_left
+                    : CupertinoIcons.chevron_right,
+                size: AppSizes.iconXs,
+                color: colors.textMuted,
+              ),
+            ),
         ],
       ),
     );

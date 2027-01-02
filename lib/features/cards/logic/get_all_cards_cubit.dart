@@ -37,6 +37,10 @@ class GetAllCardsCubit extends Cubit<GetAllCardsState> {
     return _cardsRepo.getFavoriteCards();
   }
 
+  Future<void> toggleFavorite(String cardId) async {
+    await _cardsRepo.toggleFavorite(cardId);
+  }
+
   @override
   Future<void> close() {
     _subscription?.cancel();

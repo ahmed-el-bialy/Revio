@@ -1,173 +1,111 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/genre_chip_picker.dart';
-import '../../../add_new_card/ui/widgets/app_text_form.dart';
 
 class FlashcardFormFields extends StatelessWidget {
-  final TextEditingController questionController;
-  final TextEditingController hintController;
-  final TextEditingController answerController;
-  final String selectedCategory;
-  final ValueChanged<String> onCategorySelected;
-  final bool isFavorite;
-  final ValueChanged<bool> onFavoriteChanged;
-
   const FlashcardFormFields({
     super.key,
-    required this.questionController,
+    required this.frontController,
+    required this.backController,
     required this.hintController,
-    required this.answerController,
     required this.selectedCategory,
-    required this.onCategorySelected,
     required this.isFavorite,
+    required this.onCategoryChanged,
     required this.onFavoriteChanged,
+    this.frontError,
+    this.backError,
   });
+
+  final TextEditingController frontController;
+  final TextEditingController backController;
+  final TextEditingController hintController;
+  final String selectedCategory;
+  final bool isFavorite;
+  final ValueChanged<String> onCategoryChanged;
+  final ValueChanged<bool> onFavoriteChanged;
+  final String? frontError;
+  final String? backError;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          "Topic / Category",
-          style: AppStyles.font16LavenderGray.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 14.sp,
-            color: AppColors.lavenderGray,
+        Text('card_form.front_label'.tr(), style: AppTextStyles.label(context)),
+        AppSpacing.vSm,
+        TextField(
+          controller: frontController,
+          minLines: 2,
+          maxLines: 4,
+          style: AppTextStyles.body(context),
+          decoration: InputDecoration(
+            hintText: 'card_form.front_hint'.tr(),
+            errorText: frontError,
           ),
         ),
-        verticalSpacing(10),
+        AppSpacing.vLg,
+        Text('card_form.back_label'.tr(), style: AppTextStyles.label(context)),
+        AppSpacing.vSm,
+        TextField(
+          controller: backController,
+          minLines: 2,
+          maxLines: 4,
+          style: AppTextStyles.body(context),
+          decoration: InputDecoration(
+            hintText: 'card_form.back_hint'.tr(),
+            errorText: backError,
+          ),
+        ),
+        AppSpacing.vLg,
+        Text('card_form.hint_label'.tr(), style: AppTextStyles.label(context)),
+        AppSpacing.vSm,
+        TextField(
+          controller: hintController,
+          maxLines: 2,
+          style: AppTextStyles.body(context),
+          decoration: InputDecoration(
+            hintText: 'card_form.hint_hint'.tr(),
+          ),
+        ),
+        AppSpacing.vLg,
+        Text('card_form.topic_label'.tr(), style: AppTextStyles.label(context)),
+        AppSpacing.vSm,
         GenreChipPicker(
           selectedCategory: selectedCategory,
-          onCategorySelected: onCategorySelected,
-          horizontalPadding: 0,
+          onSelected: onCategoryChanged,
         ),
-        verticalSpacing(20),
-        Text(
-          "Question (Front)",
-          style: AppStyles.font16LavenderGray.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 14.sp,
-            color: AppColors.lavenderGray,
-          ),
-        ),
-        verticalSpacing(8),
-        AppTextForm(
-          controller: questionController,
-          hint: "What do you want to remember?",
-          maxLines: 2,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Please enter a question';
-            }
-            return null;
-          },
-        ),
-        verticalSpacing(16),
-        Text(
-          "Hint (Optional)",
-          style: AppStyles.font16LavenderGray.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 14.sp,
-            color: AppColors.lavenderGray,
-          ),
-        ),
-        verticalSpacing(8),
-        AppTextForm(
-          controller: hintController,
-          hint: "Enter a helpful hint...",
-          maxLines: 2,
-        ),
-        verticalSpacing(16),
-        Text(
-          "Answer (Back)",
-          style: AppStyles.font16LavenderGray.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 14.sp,
-            color: AppColors.lavenderGray,
-          ),
-        ),
-        verticalSpacing(8),
-        AppTextForm(
-          controller: answerController,
-          hint: "Enter the answer...",
-          maxLines: 3,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Please enter an answer';
-            }
-            return null;
-          },
-        ),
-        verticalSpacing(24),
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        AppSpacing.vLg,
+        AppCard(
           onTap: () => onFavoriteChanged(!isFavorite),
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceDark,
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: isFavorite
-                    ? AppColors.primaryCyan
-                    : AppColors.white.withValues(alpha: 0.08),
-                width: isFavorite ? 1.5 : 1,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            children: [
+              Icon(
+                isFavorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                size: AppSizes.iconSm,
+                color: isFavorite ? colors.accent : colors.textSecondary,
               ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(8.w),
-                  decoration: BoxDecoration(
-                    color: isFavorite
-                        ? AppColors.primaryCyan.withValues(alpha: 0.15)
-                        : AppColors.cardSurface,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isFavorite
-                        ? CupertinoIcons.heart_fill
-                        : CupertinoIcons.heart,
-                    color: isFavorite
-                        ? AppColors.primaryCyan
-                        : AppColors.lavenderGray,
-                    size: 18.sp,
-                  ),
+              AppSpacing.hMd,
+              Expanded(
+                child: Text(
+                  'card_form.favorite_label'.tr(),
+                  style: AppTextStyles.body(context, weight: FontWeight.w500),
                 ),
-                horizontalSpacing(12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Mark as Favorite",
-                        style: AppStyles.font16WhiteSemiBold.copyWith(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      verticalSpacing(2),
-                      Text(
-                        "Add this card to your favorites list instantly",
-                        style: AppStyles.font13GrayMedium.copyWith(
-                          color: AppColors.lavenderGray,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                CupertinoSwitch(
-                  value: isFavorite,
-                  activeTrackColor: AppColors.primaryCyan,
-                  onChanged: onFavoriteChanged,
-                ),
-              ],
-            ),
+              ),
+              Switch.adaptive(
+                value: isFavorite,
+                onChanged: onFavoriteChanged,
+              ),
+            ],
           ),
         ),
       ],

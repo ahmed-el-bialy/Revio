@@ -1,13 +1,22 @@
 class AppConstants {
-  static const String homeScreen = "/";
-  static const String newCardScreen = "/AddNewCardScreen";
-  static const String reviewCardsScreen = "/ReviewCards";
-  static const String quizScreen = "/QuizCards";
-  static const String quizResultsScreen = "/QuizResults";
-  static const String genresScreen = "/Genres";
-  static const String quizHistoryScreen = "/QuizHistory";
-  static const String studyScreen = "/Study";
+  const AppConstants._();
 
+  static const String appName = 'Revio';
+  static const String appVersion = 'v2.2.1';
+
+  // Hive box names
+  static const String cardsBox = 'flash_cards_box';
+  static const String customCategoriesBox = 'custom_categories_box';
+  static const String deletedCoreCategoriesBox = 'deleted_core_categories_box';
+  static const String quizHistoryBox = 'quiz_history_box';
+  static const String appSettingsBox = 'app_settings_box';
+  static const String fsrsCardsBox = 'fsrs_cards_box';
+
+  // Settings keys
+  static const String themeModeKey = 'theme_mode';
+
+  // Topics
+  static const String allFilter = 'All';
   static const String defaultTopic = 'No Topic';
 
   static const List<String> categories = [
@@ -20,4 +29,7 @@ class AppConstants {
     'Geography',
     'Technology',
   ];
+
+  // Backup format
+  static const int backupSchemaVersion = 1;
 }

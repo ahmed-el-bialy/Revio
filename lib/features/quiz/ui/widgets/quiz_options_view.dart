@@ -1,180 +1,128 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
 import '../../../../core/widgets/press_scale_widget.dart';
 
 class QuizOptionsView extends StatelessWidget {
-  final List<String> options;
-  final String correctAnswer;
-  final String? selectedOption;
-  final bool isAnswered;
-  final void Function(String option) onOptionSelected;
-  final VoidCallback onSkip;
-
   const QuizOptionsView({
     super.key,
     required this.options,
     required this.correctAnswer,
     required this.selectedOption,
     required this.isAnswered,
-    required this.onOptionSelected,
-    required this.onSkip,
+    required this.onSelect,
   });
+
+  final List<String> options;
+  final String correctAnswer;
+  final String? selectedOption;
+  final bool isAnswered;
+  final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        ...List.generate(options.length, (index) {
-          final option = options[index];
-          return Padding(
-            padding: EdgeInsets.only(bottom: 10.h),
-            child: _OptionTile(
-              option: option,
-              label: _optionLabel(index),
-              isCorrect: option == correctAnswer,
-              isSelected: option == selectedOption,
-              isAnswered: isAnswered,
-              onTap: () => onOptionSelected(option),
-            ),
-          );
-        }),
-        if (!isAnswered)
-          AppSkipLink(onSkip: onSkip)
-        else
-          verticalSpacing(8),
-      ],
-    );
-  }
+        for (var i = 0; i < options.length; i++) ...[
+          Builder(
+            builder: (context) {
+              final opt = options[i];
+              final isCorrect = opt.trim() == correctAnswer.trim();
+              final isPicked = selectedOption?.trim() == opt.trim();
 
-  String _optionLabel(int index) {
-    const labels = ['A', 'B', 'C', 'D'];
-    return index < labels.length ? labels[index] : '${index + 1}';
-  }
-}
+              var bg = colors.cardSurface;
+              var border = colors.hairline;
+              var fg = colors.textPrimary;
+              IconData? statusIcon;
+              Color? statusColor;
 
-class AppSkipLink extends StatelessWidget {
-  final VoidCallback onSkip;
+              if (isAnswered) {
+                if (isCorrect) {
+                  bg = colors.success.withValues(alpha: 0.14);
+                  border = colors.success;
+                  statusIcon = CupertinoIcons.check_mark_circled_solid;
+                  statusColor = colors.success;
+                } else if (isPicked) {
+                  bg = colors.error.withValues(alpha: 0.14);
+                  border = colors.error;
+                  statusIcon = CupertinoIcons.xmark_circle_fill;
+                  statusColor = colors.error;
+                } else {
+                  fg = colors.textMuted;
+                }
+              }
 
-  const AppSkipLink({super.key, required this.onSkip});
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onSkip,
-      child: Text(
-        'Skip this card',
-        style: AppStyles.font13GrayMedium.copyWith(
-          color: AppColors.lavenderGray,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _OptionTile extends StatelessWidget {
-  final String option;
-  final String label;
-  final bool isCorrect;
-  final bool isSelected;
-  final bool isAnswered;
-  final VoidCallback onTap;
-
-  const _OptionTile({
-    required this.option,
-    required this.label,
-    required this.isCorrect,
-    required this.isSelected,
-    required this.isAnswered,
-    required this.onTap,
-  });
-
-  Color _getAccentColor() {
-    if (!isAnswered) return AppColors.primaryCyan;
-    if (isCorrect) return AppColors.success;
-    if (isSelected && !isCorrect) return AppColors.errorRed;
-    return AppColors.gray;
-  }
-
-  Color _getFillColor() {
-    if (!isAnswered) return AppColors.cardSurface;
-    if (isCorrect) return AppColors.success.withValues(alpha: 0.12);
-    if (isSelected && !isCorrect) {
-      return AppColors.errorRed.withValues(alpha: 0.12);
-    }
-    return AppColors.surfaceDark;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accentColor = _getAccentColor();
-    final fillColor = _getFillColor();
-    final showResult = isAnswered && (isCorrect || isSelected);
-
-    final tile = AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      constraints: BoxConstraints(minHeight: 52.h),
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: fillColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isAnswered && (isCorrect || isSelected)
-              ? accentColor.withValues(alpha: 0.65)
-              : AppColors.gray.withValues(alpha: 0.18),
-          width: showResult ? 1.6 : 1,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 32.w,
-            height: 32.w,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8.r),
-            ),
-            child: showResult && isCorrect
-                ? Icon(Icons.check_rounded, color: AppColors.success, size: 16.sp)
-                : showResult && isSelected && !isCorrect
-                    ? Icon(
-                        Icons.close_rounded,
-                        color: AppColors.errorRed,
-                        size: 16.sp,
-                      )
-                    : Text(
-                        label,
-                        style: AppStyles.font14WhiteSemiBold.copyWith(
-                          color: accentColor,
-                          fontSize: 13.sp,
+              return PressScaleWidget(
+                onTap: isAnswered ? null : () => onSelect(opt),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: 14.w,
+                    vertical: 14.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                    border: Border.all(
+                      color: border,
+                      width: (isAnswered && (isCorrect || isPicked))
+                          ? AppSizes.selectedBorderWidth
+                          : AppSizes.hairlineWidth,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24.r,
+                        height: 24.r,
+                        decoration: BoxDecoration(
+                          color: statusColor?.withValues(alpha: 0.16) ??
+                              colors.elevatedSurface,
+                          borderRadius: BorderRadius.circular(AppSizes.radiusXs),
+                        ),
+                        child: Center(
+                          child: Text(
+                            String.fromCharCode(65 + i),
+                            style: AppTextStyles.statNumber(
+                              context,
+                              size: 12,
+                              color: statusColor ?? colors.textSecondary,
+                            ),
+                          ),
                         ),
                       ),
+                      AppSpacing.hMd,
+                      Expanded(
+                        child: Text(
+                          opt,
+                          style: AppTextStyles.body(
+                            context,
+                            color: fg,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      if (statusIcon != null) ...[
+                        AppSpacing.hSm,
+                        Icon(statusIcon, size: AppSizes.iconSm, color: statusColor),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
-          horizontalSpacing(12),
-          Expanded(
-            child: Text(
-              option,
-              style: AppStyles.font14WhiteSemiBold.copyWith(
-                color: isAnswered && !isCorrect && !isSelected
-                    ? AppColors.gray
-                    : AppColors.white,
-                fontWeight: isCorrect ? FontWeight.w700 : FontWeight.w500,
-                height: 1.35,
-              ),
-            ),
-          ),
+          if (i + 1 < options.length) AppSpacing.vSm,
         ],
-      ),
+      ],
     );
-
-    if (isAnswered) return tile;
-    return PressScale(onTap: onTap, child: tile);
   }
 }

@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../core/constants/app_constants.dart';
-import '../../../../core/helpers/routing_extension.dart';
 import '../../../../core/helpers/spacing.dart';
+import '../../../../core/routing/route_names.dart';
 import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_styles.dart';
 import '../../../../core/widgets/app_card.dart';
@@ -16,7 +16,7 @@ class HeroQuizCard extends StatelessWidget {
     const accentColor = AppColors.softAmber;
 
     return AppCard(
-      onTap: () => context.pushNamed(AppConstants.quizScreen),
+      onTap: () => context.goNamed(RouteNames.quiz),
       borderRadius: 20,
       padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 16.h),
       child: Row(

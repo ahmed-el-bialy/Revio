@@ -1,173 +1,145 @@
-import 'package:flip_card/flip_card.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
-import '../../../cards/ui/widgets/flash_card.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_card.dart';
 import '../../logic/quiz_cubit.dart';
-import '../../logic/quiz_state.dart';
-import 'correct_answer_banner.dart';
-import 'quiz_app_bar.dart';
+import 'quiz_exit_dialog.dart';
 import 'quiz_options_view.dart';
-import 'quiz_progress_bar.dart';
 import 'typing_quiz_input.dart';
 
-class QuizInProgressView extends StatefulWidget {
+class QuizInProgressView extends StatelessWidget {
+  const QuizInProgressView({
+    super.key,
+    required this.state,
+  });
+
   final QuizInProgress state;
-
-  const QuizInProgressView({super.key, required this.state});
-
-  @override
-  State<QuizInProgressView> createState() => _QuizInProgressViewState();
-}
-
-class _QuizInProgressViewState extends State<QuizInProgressView> {
-  final TextEditingController _answerController = TextEditingController();
-  final Map<String, GlobalKey<FlipCardState>> _flipKeys = {};
-  bool _isHintVisible = false;
-
-  @override
-  void didUpdateWidget(covariant QuizInProgressView oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.state.currentIndex != widget.state.currentIndex) {
-      _answerController.clear();
-      _isHintVisible = false;
-    }
-  }
-
-  @override
-  void dispose() {
-    _answerController.dispose();
-    super.dispose();
-  }
-
-  GlobalKey<FlipCardState> _getFlipKey(String id) {
-    return _flipKeys.putIfAbsent(id, () => GlobalKey<FlipCardState>());
-  }
-
-  void _submitTypingAnswer() {
-    final text = _answerController.text.trim();
-    if (text.isEmpty) return;
-    context.read<QuizCubit>().emitSubmitAnswer(text);
-  }
-
-  void _skip() {
-    context.read<QuizCubit>().emitSkipCard();
-    _answerController.clear();
-    setState(() => _isHintVisible = false);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final currentCard = widget.state.currentCard;
-    final isAnswered = widget.state.isCurrentAnswered;
-    final hasHint =
-        currentCard.hint != null && currentCard.hint!.trim().isNotEmpty;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    final colors = context.colors;
+    final card = state.currentCard;
+    final isMcq = state.quizMode == QuizMode.multipleChoice;
 
-    return Material(
-      color: Colors.transparent,
-      child: Column(
-        children: [
-          QuizAppBar(state: widget.state),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final cardHeight = (constraints.maxHeight * 0.25)
-                    .clamp(135.0, 200.0);
-
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 700),
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        18.w,
-                        4.h,
-                        18.w,
-                        24.h + keyboardInset,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          QuizProgressBar(state: widget.state),
-                          verticalSpacing(12),
-                          FlashCard(
-                            flipKey: _getFlipKey(currentCard.id),
-                            cardModel: currentCard,
-                            isInQuiz: true,
-                            showHint: _isHintVisible,
-                            cardHeight: cardHeight,
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(CupertinoIcons.xmark),
+          onPressed: () async {
+            final leave = await QuizExitDialog.show(context);
+            if (leave && context.mounted) {
+              context.read<QuizCubit>().emitShowTopicSelection();
+            }
+          },
+        ),
+        title: Text(
+          'quiz.question_of'.tr(
+            args: ['${state.currentIndex + 1}', '${state.cards.length}'],
+          ),
+          style: AppTextStyles.subtitle(context),
+        ),
+        centerTitle: true,
+        actions: [
+          if (!state.isCurrentAnswered)
+            TextButton(
+              onPressed: () => context.read<QuizCubit>().emitSkipCard(),
+              child: Text(
+                'common.next'.tr(),
+                style: AppTextStyles.label(context, color: colors.textSecondary),
+              ),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            child: ListView(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                AppSizes.pagePadding,
+                4.h,
+                AppSizes.pagePadding,
+                24.h,
+              ),
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSizes.radiusFull),
+                  child: LinearProgressIndicator(
+                    value: state.progress,
+                    minHeight: 4.h,
+                    backgroundColor: colors.elevatedSurface,
+                    valueColor: AlwaysStoppedAnimation<Color>(colors.accent),
+                  ),
+                ),
+                AppSpacing.vXl,
+                AppCard(
+                  padding: EdgeInsetsDirectional.all(22.w),
+                  child: Text(
+                    card.front,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.cardBody(context, size: 21),
+                  ),
+                ),
+                AppSpacing.vXl,
+                if (isMcq)
+                  QuizOptionsView(
+                    options: state.currentOptions ?? const [],
+                    correctAnswer: card.back,
+                    selectedOption: state.selectedOption,
+                    isAnswered: state.isCurrentAnswered,
+                    onSelect: (opt) =>
+                        context.read<QuizCubit>().emitSubmitAnswer(opt),
+                  )
+                else
+                  TypingQuizInput(
+                    cardId: card.id,
+                    isAnswered: state.isCurrentAnswered,
+                    onSubmit: (answer) =>
+                        context.read<QuizCubit>().emitSubmitAnswer(answer),
+                  ),
+                if (state.isCurrentAnswered && state.showCorrectAnswer) ...[
+                  AppSpacing.vMd,
+                  Container(
+                    padding: EdgeInsetsDirectional.all(14.w),
+                    decoration: BoxDecoration(
+                      color: colors.elevatedSurface,
+                      borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+                      border: Border.all(color: colors.hairline),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'quiz.correct_answer_label'.tr(),
+                          style: AppTextStyles.caption(
+                            context,
+                            color: colors.textSecondary,
                           ),
-                          verticalSpacing(12),
-                          if (widget.state.showCorrectAnswer &&
-                              widget.state.lastCorrectAnswer != null) ...[
-                            CorrectAnswerBanner(
-                              answer: widget.state.lastCorrectAnswer!,
-                            ),
-                            verticalSpacing(10),
-                          ],
-                          if (widget.state.quizMode == QuizMode.multipleChoice)
-                            QuizOptionsView(
-                              options: widget.state.currentOptions ?? [],
-                              correctAnswer: currentCard.back,
-                              selectedOption: widget.state.selectedOption,
-                              isAnswered: isAnswered,
-                              onOptionSelected: (option) {
-                                if (!isAnswered) {
-                                  context.read<QuizCubit>().emitSubmitAnswer(
-                                    option,
-                                  );
-                                }
-                              },
-                              onSkip: _skip,
-                            )
-                          else
-                            TypingQuizInput(
-                              controller: _answerController,
-                              isAnswered: isAnswered,
-                              onSubmit: _submitTypingAnswer,
-                              onSkip: _skip,
-                            ),
-                          if (hasHint) ...[
-                            verticalSpacing(4),
-                            Center(
-                              child: TextButton.icon(
-                                onPressed: () {
-                                  setState(
-                                    () => _isHintVisible = !_isHintVisible,
-                                  );
-                                },
-                                icon: Icon(
-                                  CupertinoIcons.lightbulb,
-                                  color: _isHintVisible
-                                      ? AppColors.primaryCyan
-                                      : AppColors.lavenderGray,
-                                  size: 18.sp,
-                                ),
-                                label: Text(
-                                  _isHintVisible ? 'Hide hint' : 'Show hint',
-                                  style: AppStyles.font13GrayMedium.copyWith(
-                                    color: AppColors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
+                        ),
+                        AppSpacing.vXs,
+                        Text(
+                          state.lastCorrectAnswer ?? card.back,
+                          style: AppTextStyles.subtitle(
+                            context,
+                            color: colors.success,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              },
+                ],
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -34,8 +34,14 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  material_ui: ^1.11.1
+  material_ui: ^1.14.0
   cupertino_ui: ^1.1.7
+  # Declarative routing with StatefulShellRoute and deep-linkable paths.
+  go_router: ^18.2.1
+  # Arabic & English localization with JSON translation assets.
+  easy_localization: ^3.0.8
+  # Runtime fonts (IBM Plex Sans + IBM Plex Sans Arabic) without missing local weights.
+  google_fonts: ^9.0.0
   # Customize Flutter's default white native splash screen with background color and splash image.
   flutter_native_splash: ^2.4.8
   # A package which simplifies the task of updating your Flutter app's launcher icon.
@@ -44,14 +50,16 @@ dependencies:
   rename: ^3.1.0
   # A flutter plugin for adapting screen and font size.Guaranteed to look good on different model.
   flutter_screenutil: ^5.9.3
-  # A component that provides flip card animation. It could be used for hide and show details of a product.
-  flip_card: ^0.7.0
+  # Modern flip card animation with RTL awareness and controller support.
+  flip_card_plus: ^1.0.5
+  # Spaced repetition scheduler (FSRS-6) in pure Dart.
+  fsrs: ^2.0.1
   # Lightweight and blazing fast key-value database written in pure Dart.
-  hive_ce: ^2.19.3
+  hive_ce: ^2.28.2
   # Extension for Hive. Makes it easier to use Hive in Flutter apps.
   hive_ce_flutter: ^2.3.4
   # Flutter widgets that make it easy to implement the Bloc (Business Logic Component) design pattern.
-  flutter_bloc: ^9.1.1
+  flutter_bloc: ^9.1.4
 
 dev_dependencies:
   flutter_test:
@@ -82,19 +90,4 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/
-
-  # An image asset can refer to one or more resolution-specific "variants", see
-  # https://flutter.dev/to/resolution-aware-images
-
-  # For details regarding adding assets from package dependencies, see
-  # https://flutter.dev/to/asset-from-package
-
-  # To add custom fonts to your application, add a fonts section here,
-  # in this "flutter" section. Each entry in this list should have a
-  # "family" key with the font family name, and a "fonts" key with a
-  # list giving the asset and other descriptors for the font. For
-  # example:
-  fonts:
-    - family: Manrope
-      fonts:
-        - asset: assets/fonts/Manrope-Regular.ttf
+    - assets/translations/

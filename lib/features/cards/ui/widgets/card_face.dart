@@ -6,9 +6,7 @@ import '../../../../core/helpers/spacing.dart';
 import '../../../../core/theming/app_colors.dart';
 import '../../../../core/theming/app_styles.dart';
 import '../../../../core/widgets/app_card.dart';
-import '../../../../core/widgets/app_sheet.dart';
 import '../../../../features/review/logic/delete_card/delete_card_cubit.dart';
-import '../../../../features/review/logic/edit_card/edit_card_cubit.dart';
 import '../../../../features/review/ui/widgets/edit_card_bottom_sheet.dart';
 import '../../data/models/card_model.dart';
 import '../../data/repo/cards_repo.dart';
@@ -58,103 +56,105 @@ class CardFace extends StatelessWidget {
       hint: shouldDisplayHint ? "Hint: ${cardModel.hint}" : null,
       child: Stack(
         children: [
-          AppCard(
+          SizedBox(
             width: double.infinity,
             height: cardHeight,
-            borderRadius: 22,
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (cat != null && cat.isNotEmpty) ...[
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 9.w,
-                          vertical: 3.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: catColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8.r),
-                          border: Border.all(
-                            color: catColor.withValues(alpha: 0.3),
-                            width: 1.0,
+            child: AppCard(
+              borderRadius: 22,
+              padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (cat != null && cat.isNotEmpty) ...[
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 9.w,
+                            vertical: 3.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: catColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8.r),
+                            border: Border.all(
+                              color: catColor.withValues(alpha: 0.3),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 5.w,
+                                height: 5.w,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: catColor,
+                                ),
+                              ),
+                              horizontalSpacing(5),
+                              Text(
+                                cat,
+                                style: AppStyles.font11GrayRegular.copyWith(
+                                  color: catColor,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 10.5.sp,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 5.w,
-                              height: 5.w,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: catColor,
-                              ),
-                            ),
-                            horizontalSpacing(5),
-                            Text(
-                              cat,
-                              style: AppStyles.font11GrayRegular.copyWith(
-                                color: catColor,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 10.5.sp,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      verticalSpacing(8),
-                    ],
-                    Directionality(
-                      textDirection: isTextArabic
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
-                      child: Text(
-                        textToShow,
-                        style: AppStyles.font18WhiteMedium.copyWith(
-                          fontSize: isInQuiz ? 15.5.sp : 17.sp,
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    if (shouldDisplayHint) ...[
-                      verticalSpacing(10),
+                        verticalSpacing(8),
+                      ],
                       Directionality(
-                        textDirection: _isArabic(cardModel.hint!)
+                        textDirection: isTextArabic
                             ? TextDirection.rtl
                             : TextDirection.ltr,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              CupertinoIcons.lightbulb_fill,
-                              color: AppColors.softAmber,
-                              size: 14.sp,
-                            ),
-                            horizontalSpacing(4),
-                            Flexible(
-                              child: Text(
-                                cardModel.hint!,
-                                style: AppStyles.font14AccentCyan.copyWith(
-                                  color: AppColors.softAmber,
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          textToShow,
+                          style: AppStyles.font18WhiteMedium.copyWith(
+                            fontSize: isInQuiz ? 15.5.sp : 17.sp,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                          ),
+                          textAlign: TextAlign.center,
                         ),
                       ),
+                      if (shouldDisplayHint) ...[
+                        verticalSpacing(10),
+                        Directionality(
+                          textDirection: _isArabic(cardModel.hint!)
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                CupertinoIcons.lightbulb_fill,
+                                color: AppColors.softAmber,
+                                size: 14.sp,
+                              ),
+                              horizontalSpacing(4),
+                              Flexible(
+                                child: Text(
+                                  cardModel.hint!,
+                                  style: AppStyles.font14AccentCyan.copyWith(
+                                    color: AppColors.softAmber,
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -184,17 +184,7 @@ class CardFace extends StatelessWidget {
                     icon: CupertinoIcons.pencil,
                     color: AppColors.primaryCyan,
                     tooltip: "Edit card",
-                    onPressed: () {
-                      final editCubit = context.read<EditCardCubit>();
-                      AppSheet.show(
-                        context,
-                        builder: (_) => EditCardBottomSheet(
-                          cardModel: cardModel,
-                          onCardUpdated: (updated) =>
-                              editCubit.emitUpdateCard(updated),
-                        ),
-                      );
-                    },
+                    onPressed: () => showEditCardSheet(context, cardModel),
                   ),
                 ],
               ),

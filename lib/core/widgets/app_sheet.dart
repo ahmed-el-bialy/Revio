@@ -1,131 +1,92 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/routing_extension.dart';
-import '../helpers/spacing.dart';
-import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 
-class AppSheet {
-  static Future<T?> show<T>(
-    BuildContext context, {
-    required WidgetBuilder builder,
-  }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      useSafeArea: true,
-      builder: builder,
-    );
-  }
-}
+Future<T?> showAppSheet<T>({
+  required BuildContext context,
+  required String title,
+  required Widget child,
+  String? subtitle,
+  Widget? headerTrailing,
+}) {
+  final colors = context.colors;
 
-class AppSheetFrame extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-  final List<Widget>? actions;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: colors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radiusXl)),
+      side: BorderSide(color: colors.hairline, width: AppSizes.hairlineWidth),
+    ),
+    builder: (sheetContext) {
+      final viewInsets = MediaQuery.viewInsetsOf(sheetContext);
+      final maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.88;
 
-  const AppSheetFrame({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.child,
-    this.actions,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceDark,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-            border: Border.all(
-              color: AppColors.primaryCyan.withValues(alpha: 0.22),
-              width: 1.2,
-            ),
-          ),
-          padding: EdgeInsets.only(
-            bottom: bottomInset + 18.h,
-            left: 20.w,
-            right: 20.w,
-            top: 10.h,
-          ),
+      return Padding(
+        padding: EdgeInsets.only(bottom: viewInsets.bottom),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxHeight),
           child: SafeArea(
             top: false,
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44.w,
-                      height: 4.5.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.lavenderGray.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppSpacing.vSm,
+                Center(
+                  child: Container(
+                    width: 36.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: colors.hairline,
+                      borderRadius: BorderRadius.circular(AppSizes.radiusFull),
                     ),
                   ),
-                  verticalSpacing(16),
-                  Row(
+                ),
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(20.w, 12.h, 12.w, 8.h),
+                  child: Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(10.w),
-                        decoration: BoxDecoration(
-                          gradient: AppColors.primaryGradient,
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Icon(
-                          icon,
-                          color: AppColors.darkBackground,
-                          size: 18.sp,
-                        ),
-                      ),
-                      horizontalSpacing(12),
                       Expanded(
-                        child: Text(
-                          title,
-                          style: AppStyles.font18BoldIndigoAccent.copyWith(
-                            fontSize: 19.sp,
-                            color: AppColors.white,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: AppTextStyles.title(sheetContext)),
+                            if (subtitle != null) ...[
+                              AppSpacing.vXs,
+                              Text(
+                                subtitle,
+                                style: AppTextStyles.caption(sheetContext),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
+                      if (headerTrailing != null) headerTrailing,
                       IconButton(
-                        tooltip: 'Close',
-                        style: IconButton.styleFrom(
-                          backgroundColor: AppColors.cardSurface,
-                          padding: EdgeInsets.all(8.w),
-                        ),
+                        onPressed: () => Navigator.of(sheetContext).pop(),
                         icon: Icon(
                           CupertinoIcons.xmark,
-                          color: AppColors.lavenderGray,
-                          size: 16.sp,
+                          size: AppSizes.iconSm,
+                          color: colors.textSecondary,
                         ),
-                        onPressed: () => context.pop(),
                       ),
                     ],
                   ),
-                  verticalSpacing(18),
-                  child,
-                  if (actions != null) ...[verticalSpacing(22), ...actions!],
-                ],
-              ),
+                ),
+                Divider(color: colors.hairline),
+                Flexible(child: child),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
+    },
+  );
 }

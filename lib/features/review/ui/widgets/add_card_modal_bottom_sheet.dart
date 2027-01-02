@@ -1,13 +1,23 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/helpers/routing_extension.dart';
 import '../../../../core/helpers/snackbar_helper.dart';
+import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../cards/data/models/card_model.dart';
 import '../../../cards/data/repo/cards_repo.dart';
 import 'flashcard_form_fields.dart';
+
+Future<void> showAddCardSheet(BuildContext context, {String? initialCategory}) {
+  return showAppSheet<void>(
+    context: context,
+    title: 'card_form.title_add'.tr(),
+    child: AddCardModalBottomSheet(initialCategory: initialCategory),
+  );
+}
 
 class AddCardModalBottomSheet extends StatefulWidget {
   final String? initialCategory;
@@ -20,46 +30,51 @@ class AddCardModalBottomSheet extends StatefulWidget {
 }
 
 class _AddCardModalBottomSheetState extends State<AddCardModalBottomSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final TextEditingController _questionController = TextEditingController();
-  final TextEditingController _hintController = TextEditingController();
-  final TextEditingController _answerController = TextEditingController();
-  late String _selectedCategory;
-  bool _isSaving = false;
+  final TextEditingController _frontCtrl = TextEditingController();
+  final TextEditingController _backCtrl = TextEditingController();
+  final TextEditingController _hintCtrl = TextEditingController();
+  late String _category;
   bool _isFavorite = false;
+  String? _frontError;
+  String? _backError;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _selectedCategory =
+    _category =
         widget.initialCategory != null &&
-        widget.initialCategory != 'All' &&
-        widget.initialCategory!.isNotEmpty
-            ? widget.initialCategory!
-            : AppConstants.defaultTopic;
+            widget.initialCategory != 'All' &&
+            widget.initialCategory!.isNotEmpty
+        ? widget.initialCategory!
+        : AppConstants.defaultTopic;
   }
 
   @override
   void dispose() {
-    _questionController.dispose();
-    _hintController.dispose();
-    _answerController.dispose();
+    _frontCtrl.dispose();
+    _backCtrl.dispose();
+    _hintCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _saveCard() async {
-    if (_isSaving || !_formKey.currentState!.validate()) return;
+    final front = _frontCtrl.text.trim();
+    final back = _backCtrl.text.trim();
+    setState(() {
+      _frontError = front.isEmpty ? 'card_form.front_required'.tr() : null;
+      _backError = back.isEmpty ? 'card_form.back_required'.tr() : null;
+    });
+    if (front.isEmpty || back.isEmpty || _isSaving) return;
 
     setState(() => _isSaving = true);
 
     final newCard = CardModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      category: _selectedCategory,
-      front: _questionController.text.trim(),
-      hint: _hintController.text.trim().isEmpty
-          ? null
-          : _hintController.text.trim(),
-      back: _answerController.text.trim(),
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      category: _category,
+      front: front,
+      hint: _hintCtrl.text.trim().isEmpty ? null : _hintCtrl.text.trim(),
+      back: back,
       isFavorite: _isFavorite,
       createdAt: DateTime.now(),
     );
@@ -67,42 +82,39 @@ class _AddCardModalBottomSheetState extends State<AddCardModalBottomSheet> {
     try {
       await CardsRepo().saveCard(newCard);
       if (!mounted) return;
-      context.pop();
-      SnackBarHelper.showSuccess(context, 'Flashcard added successfully');
+      Navigator.of(context).pop();
+      SnackBarHelper.showSuccess(context, 'library.card_added'.tr());
     } catch (_) {
       if (!mounted) return;
       setState(() => _isSaving = false);
-      SnackBarHelper.showError(context, 'Could not save this flashcard');
+      SnackBarHelper.showError(context, 'common.error_generic'.tr());
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppSheetFrame(
-      title: 'Add flashcard',
-      icon: CupertinoIcons.add,
-      actions: [
-        AppButton.primary(
-          label: 'Save card',
-          icon: CupertinoIcons.checkmark_alt,
-          loading: _isSaving,
-          onPressed: _isSaving ? null : _saveCard,
+    return ListView(
+      shrinkWrap: true,
+      padding: EdgeInsetsDirectional.fromSTEB(20.w, 16.h, 20.w, 20.h),
+      children: [
+        FlashcardFormFields(
+          frontController: _frontCtrl,
+          backController: _backCtrl,
+          hintController: _hintCtrl,
+          selectedCategory: _category,
+          isFavorite: _isFavorite,
+          frontError: _frontError,
+          backError: _backError,
+          onCategoryChanged: (c) => setState(() => _category = c),
+          onFavoriteChanged: (f) => setState(() => _isFavorite = f),
+        ),
+        AppSpacing.vXl,
+        AppPrimaryButton(
+          label: 'card_form.save_card'.tr(),
+          isLoading: _isSaving,
+          onPressed: _saveCard,
         ),
       ],
-      child: Form(
-        key: _formKey,
-        child: FlashcardFormFields(
-          questionController: _questionController,
-          hintController: _hintController,
-          answerController: _answerController,
-          selectedCategory: _selectedCategory,
-          onCategorySelected: (category) {
-            setState(() => _selectedCategory = category);
-          },
-          isFavorite: _isFavorite,
-          onFavoriteChanged: (fav) => setState(() => _isFavorite = fav),
-        ),
-      ),
     );
   }
 }

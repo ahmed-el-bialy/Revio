@@ -1,16 +1,23 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/helpers/category_manager.dart';
-import '../../../core/helpers/routing_extension.dart';
 import '../../../core/helpers/snackbar_helper.dart';
-import '../../../core/helpers/spacing.dart';
-import '../../../core/theming/app_colors.dart';
-import '../../../core/theming/app_styles.dart';
-import '../../../core/widgets/app_background_glow.dart';
-import '../../cards/data/repo/cards_repo.dart';
+import '../../../core/routing/route_arguments.dart';
+import '../../../core/routing/route_names.dart';
+import '../../../core/theming/app_sizes.dart';
+import '../../../core/theming/app_spacing.dart';
+import '../../../core/theming/app_text_styles.dart';
+import '../../../core/theming/app_theme_extension.dart';
 import '../../../core/widgets/add_genre_dialog.dart';
+import '../../../core/widgets/app_buttons.dart';
+import '../../cards/data/models/card_model.dart';
+import '../../cards/logic/get_all_cards_cubit.dart';
+import '../../cards/logic/get_all_cards_state.dart';
 import 'widgets/delete_genre_dialog.dart';
 import 'widgets/genre_card_item.dart';
 import 'widgets/rename_genre_dialog.dart';
@@ -23,262 +30,133 @@ class GenresScreen extends StatefulWidget {
 }
 
 class _GenresScreenState extends State<GenresScreen> {
-  List<String> _genres = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadGenres();
-  }
-
-  void _loadGenres() {
-    final activeCore = CategoryManager.getActiveCoreCategories();
+  List<String> _topics(List<CardModel> cards) {
+    final core = CategoryManager.getActiveCoreCategories();
     final custom = CategoryManager.getCustomCategories();
-    setState(() {
-      _genres = [...activeCore, ...custom];
-    });
+    final fromCards = cards
+        .map((c) => c.category ?? 'No Topic')
+        .where((cat) => cat.trim().isNotEmpty && cat != 'All')
+        .toSet()
+        .toList();
+    return {
+      ...core,
+      ...custom,
+      ...fromCards.where((c) => !core.contains(c) && !custom.contains(c)),
+    }.toList();
   }
 
-  Future<void> _deleteGenre(String genre) async {
-    final cardCount = CardsRepo().getCardsByCategory(genre).length;
-    final confirm = await DeleteGenreDialog.show(
-      context,
-      genre: genre,
-      cardCount: cardCount,
-    );
-    if (confirm == true && mounted) {
-      await CategoryManager.deleteCategoryAndReassignCards(genre);
-      if (!mounted) return;
-      _loadGenres();
-      SnackBarHelper.showInfo(
-        context,
-        "Deleted '$genre' (${cardCount == 1 ? '1 card' : '$cardCount cards'} moved to No Topic)",
-      );
+  int _countFor(List<CardModel> cards, String topic) {
+    if (topic == 'No Topic') {
+      return cards
+          .where((c) =>
+              c.category == null ||
+              c.category!.isEmpty ||
+              c.category == 'No Topic')
+          .length;
     }
+    return cards.where((c) => c.category == topic).length;
+  }
+
+  Future<void> _addTopic(List<String> existing) async {
+    final name = await showAddGenreDialog(context, existingCategories: existing);
+    if (name == null || !mounted) return;
+    final added = await CategoryManager.addCustomCategory(name);
+    if (!mounted) return;
+    if (added) {
+      setState(() {});
+      SnackBarHelper.showSuccess(context, 'topics.topic_added'.tr());
+    } else {
+      SnackBarHelper.showError(context, 'topics.topic_exists'.tr());
+    }
+  }
+
+  Future<void> _renameTopic(String current, List<String> existing) async {
+    final next = await showRenameGenreDialog(
+      context,
+      currentName: current,
+      existingCategories: existing,
+    );
+    if (next == null || !mounted) return;
+    final ok = await CategoryManager.renameCategory(current, next);
+    if (!mounted) return;
+    if (ok) {
+      setState(() {});
+      SnackBarHelper.showSuccess(context, 'topics.topic_renamed'.tr());
+    }
+  }
+
+  Future<void> _deleteTopic(String topic) async {
+    final ok = await showDeleteGenreDialog(context, topicName: topic);
+    if (!ok || !mounted) return;
+    await CategoryManager.deleteCategoryAndReassignCards(topic);
+    if (!mounted) return;
+    setState(() {});
+    SnackBarHelper.showInfo(context, 'topics.topic_deleted'.tr());
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppBackgroundGlow(
-      variant: GlowVariant.review,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              CupertinoIcons.chevron_left,
-              color: AppColors.indigoAccent,
-            ),
-            onPressed: () => context.pop(),
+    return BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
+      builder: (context, state) {
+        final cards = state is CardsLoadedSuccess ? state.cards : <CardModel>[];
+        final topics = _topics(cards);
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('topics.title'.tr(), style: AppTextStyles.title(context)),
+            actions: [
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: 12.w),
+                child: AppIconSquareButton(
+                  icon: CupertinoIcons.plus,
+                  tooltip: 'topics.add_topic'.tr(),
+                  color: context.colors.accent,
+                  backgroundColor: context.colors.accentSoft,
+                  size: 38.r,
+                  onPressed: () => _addTopic(topics),
+                ),
+              ),
+            ],
           ),
-          title: Text(
-            "Topics",
-            style: AppStyles.font18BoldIndigoAccent,
-          ),
-          centerTitle: true,
-          actions: [
-            Padding(
-              padding: EdgeInsets.only(right: 12.w),
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primaryTeal,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14.r),
+          body: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+                child: ListView.separated(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    AppSizes.pagePadding,
+                    8.h,
+                    AppSizes.pagePadding,
+                    24.h,
                   ),
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                ),
-                onPressed: () => AddGenreDialog.show(
-                  context,
-                  onGenreAdded: _loadGenres,
-                ),
-                icon: Icon(
-                  CupertinoIcons.add,
-                  color: AppColors.darkBackground,
-                  size: 16.sp,
-                ),
-                label: Text(
-                  "Add",
-                  style: AppStyles.font16WhiteSemiBold.copyWith(
-                    color: AppColors.darkBackground,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  itemCount: topics.length,
+                  separatorBuilder: (_, _) => AppSpacing.vSm,
+                  itemBuilder: (context, index) {
+                    final topic = topics[index];
+                    final isDefault = topic.toLowerCase() == 'no topic';
+                    return GenreCardItem(
+                      category: topic,
+                      cardCount: _countFor(cards, topic),
+                      isSystemDefault: isDefault,
+                      onTap: () => context.goNamed(
+                        RouteNames.study,
+                        extra: StudyRouteArgs(
+                          initialCategory: topic,
+                          dueOnly: false,
+                        ),
+                      ),
+                      onRename: () => _renameTopic(topic, topics),
+                      onDelete: () => _deleteTopic(topic),
+                    );
+                  },
                 ),
               ),
             ),
-          ],
-        ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 800),
-                  child: Padding(
-                    padding:
-                        EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 16.w, vertical: 12.h),
-                          decoration: BoxDecoration(
-                            color:
-                                AppColors.primaryTeal.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(16.r),
-                            border: Border.all(
-                              color:
-                                  AppColors.primaryTeal.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                CupertinoIcons.tag_fill,
-                                color: AppColors.primaryTeal,
-                                size: 18.sp,
-                              ),
-                              horizontalSpacing(10),
-                              Expanded(
-                                child: Text(
-                                  "${_genres.length} ${_genres.length == 1 ? 'topic' : 'topics'} available",
-                                  style: AppStyles.font14LavenderGrayMedium
-                                      .copyWith(
-                                    color: AppColors.primaryTeal,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                "Swipe to delete",
-                                style: AppStyles.font11GrayRegular.copyWith(
-                                  color: AppColors.lavenderGray
-                                      .withValues(alpha: 0.5),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        verticalSpacing(16),
-                        Expanded(
-                          child: _genres.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        CupertinoIcons.tag,
-                                        color: AppColors.lavenderGray
-                                            .withValues(alpha: 0.3),
-                                        size: 64.sp,
-                                      ),
-                                      verticalSpacing(16),
-                                      Text(
-                                        "No topics yet",
-                                        style:
-                                            AppStyles.font18WhiteBold.copyWith(
-                                          color: AppColors.lavenderGray
-                                              .withValues(alpha: 0.5),
-                                        ),
-                                      ),
-                                      verticalSpacing(8),
-                                      Text(
-                                        "Tap 'Add' to create your first topic",
-                                        style: AppStyles.font14White70,
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.separated(
-                                  physics: const BouncingScrollPhysics(),
-                                  itemCount: _genres.length,
-                                  separatorBuilder: (context, _) =>
-                                      verticalSpacing(10),
-                                  itemBuilder: (context, index) {
-                                    final genre = _genres[index];
-                                    final isDefault =
-                                        genre.toLowerCase() == 'no topic';
-                                    final color =
-                                        AppColors.categoryColors[genre] ??
-                                            AppColors.primaryTeal;
-                                    final cardCount = CardsRepo()
-                                        .getCardsByCategory(genre)
-                                        .length;
-
-                                    return Dismissible(
-                                      key: Key('genre_$genre'),
-                                      direction: isDefault
-                                          ? DismissDirection.none
-                                          : DismissDirection.endToStart,
-                                      confirmDismiss: isDefault
-                                          ? null
-                                          : (_) async {
-                                              await _deleteGenre(genre);
-                                              return false;
-                                            },
-                                      background: Container(
-                                        decoration: BoxDecoration(
-                                          color: AppColors.errorRed
-                                              .withValues(alpha: 0.2),
-                                          borderRadius:
-                                              BorderRadius.circular(20.r),
-                                          border: Border.all(
-                                            color: AppColors.errorRed,
-                                          ),
-                                        ),
-                                        alignment: Alignment.centerRight,
-                                        padding: EdgeInsets.only(right: 24.w),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          children: [
-                                            Text(
-                                              "Delete",
-                                              style: AppStyles
-                                                  .font14WhiteSemiBold
-                                                  .copyWith(
-                                                color: AppColors.errorRed,
-                                              ),
-                                            ),
-                                            horizontalSpacing(8),
-                                            Icon(
-                                              CupertinoIcons.trash,
-                                              color: AppColors.errorRed,
-                                              size: 20.sp,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      child: GenreCardItem(
-                                        genre: genre,
-                                        cardCount: cardCount,
-                                        isDefault: isDefault,
-                                        color: color,
-                                        onEdit: () => RenameGenreDialog.show(
-                                          context,
-                                          oldName: genre,
-                                          onGenreRenamed: _loadGenres,
-                                        ),
-                                        onDelete: () => _deleteGenre(genre),
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

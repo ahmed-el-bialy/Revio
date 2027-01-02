@@ -1,155 +1,198 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/spacing.dart';
-import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 import 'press_scale_widget.dart';
 
-enum AppButtonVariant { primary, secondary, danger }
-
-class AppButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final AppButtonVariant variant;
-  final IconData? icon;
-  final bool expanded;
-  final bool loading;
-
-  const AppButton({
+class AppPrimaryButton extends StatelessWidget {
+  const AppPrimaryButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.variant = AppButtonVariant.primary,
     this.icon,
-    this.expanded = true,
-    this.loading = false,
+    this.isLoading = false,
+    this.fullWidth = true,
+    this.height,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
-  const AppButton.primary({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.expanded = true,
-    this.loading = false,
-  }) : variant = AppButtonVariant.primary;
-
-  const AppButton.secondary({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.expanded = true,
-    this.loading = false,
-  }) : variant = AppButtonVariant.secondary;
-
-  const AppButton.danger({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.expanded = true,
-    this.loading = false,
-  }) : variant = AppButtonVariant.danger;
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool isLoading;
+  final bool fullWidth;
+  final double? height;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
-    final child = _buildContent();
+    final colors = context.colors;
+    final enabled = onPressed != null && !isLoading;
+    final bg = backgroundColor ?? colors.accent;
+    final fg = foregroundColor ?? colors.onAccent;
 
-    final button = PressScale(
-      onTap: enabled ? onPressed : null,
-      scaleDown: 0.97,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: expanded ? double.infinity : null,
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 13.h),
+    final content = Container(
+      height: height ?? AppSizes.buttonHeight,
+      width: fullWidth ? double.infinity : null,
+      padding: EdgeInsetsDirectional.symmetric(horizontal: 20.w),
+      decoration: BoxDecoration(
+        color: enabled ? bg : bg.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: bg.withValues(alpha: 0.25),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (isLoading) ...[
+            SizedBox(
+              width: 16.r,
+              height: 16.r,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(fg),
+              ),
+            ),
+            AppSpacing.hSm,
+          ] else if (icon != null) ...[
+            Icon(icon, color: fg, size: AppSizes.iconSm),
+            AppSpacing.hSm,
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.button(context, color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!enabled) return content;
+
+    return PressScaleWidget(onTap: onPressed, child: content);
+  }
+}
+
+class AppSecondaryButton extends StatelessWidget {
+  const AppSecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.fullWidth = true,
+    this.height,
+    this.textColor,
+    this.borderColor,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final bool fullWidth;
+  final double? height;
+  final Color? textColor;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final enabled = onPressed != null;
+    final fg = textColor ?? colors.textPrimary;
+
+    final content = Container(
+      height: height ?? AppSizes.buttonHeight,
+      width: fullWidth ? double.infinity : null,
+      padding: EdgeInsetsDirectional.symmetric(horizontal: 18.w),
+      decoration: BoxDecoration(
+        color: colors.elevatedSurface,
+        borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+        border: Border.all(
+          color: borderColor ?? colors.hairline,
+          width: AppSizes.hairlineWidth,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: fg, size: AppSizes.iconSm),
+            AppSpacing.hSm,
+          ],
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.button(
+                context,
+                color: enabled ? fg : colors.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!enabled) return content;
+    return PressScaleWidget(onTap: onPressed, child: content);
+  }
+}
+
+class AppIconSquareButton extends StatelessWidget {
+  const AppIconSquareButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.tooltip,
+    this.color,
+    this.backgroundColor,
+    this.size,
+  });
+
+  final IconData icon;
+  final VoidCallback onPressed;
+  final String? tooltip;
+  final Color? color;
+  final Color? backgroundColor;
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final button = PressScaleWidget(
+      onTap: onPressed,
+      child: Container(
+        width: size ?? 40.r,
+        height: size ?? 40.r,
         decoration: BoxDecoration(
-          color: _fillColor(enabled),
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: _borderColor(enabled), width: 1.4),
+          color: backgroundColor ?? colors.cardSurface,
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          border: Border.all(color: colors.hairline, width: AppSizes.hairlineWidth),
         ),
-        alignment: Alignment.center,
-        child: child,
+        child: Icon(
+          icon,
+          color: color ?? colors.textPrimary,
+          size: AppSizes.iconSm,
+        ),
       ),
     );
 
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: button,
-    );
-  }
-
-  Widget _buildContent() {
-    if (loading) {
-      return SizedBox(
-        height: 18.h,
-        width: 18.w,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: variant == AppButtonVariant.primary
-              ? AppColors.darkBackground
-              : AppColors.white,
-        ),
-      );
-    }
-
-    final text = Text(
-      label,
-      style: AppStyles.font14WhiteSemiBold.copyWith(
-        color: _textColor(),
-        fontWeight: FontWeight.w800,
-        fontSize: 14.sp,
-      ),
-    );
-
-    if (icon == null) return text;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16.sp, color: _textColor()),
-        horizontalSpacing(8),
-        text,
-      ],
-    );
-  }
-
-  Color _fillColor(bool enabled) {
-    if (!enabled) return AppColors.gray.withValues(alpha: 0.18);
-    switch (variant) {
-      case AppButtonVariant.primary:
-        return AppColors.primaryCyan;
-      case AppButtonVariant.secondary:
-        return Colors.transparent;
-      case AppButtonVariant.danger:
-        return AppColors.errorRed.withValues(alpha: 0.18);
-    }
-  }
-
-  Color _borderColor(bool enabled) {
-    if (!enabled) return AppColors.gray.withValues(alpha: 0.2);
-    switch (variant) {
-      case AppButtonVariant.primary:
-        return AppColors.primaryCyan;
-      case AppButtonVariant.secondary:
-        return AppColors.lavenderGray.withValues(alpha: 0.28);
-      case AppButtonVariant.danger:
-        return AppColors.errorRed;
-    }
-  }
-
-  Color _textColor() {
-    switch (variant) {
-      case AppButtonVariant.primary:
-        return AppColors.darkBackground;
-      case AppButtonVariant.secondary:
-        return AppColors.white;
-      case AppButtonVariant.danger:
-        return AppColors.errorRed;
-    }
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }

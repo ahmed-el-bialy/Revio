@@ -1,35 +1,27 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helpers/category_manager.dart';
-import '../../../../core/helpers/snackbar_helper.dart';
 import '../../../../core/widgets/app_text_dialog.dart';
 
-class RenameGenreDialog {
-  static Future<void> show(
-    BuildContext context, {
-    required String oldName,
-    required VoidCallback onGenreRenamed,
-  }) async {
-    if (oldName.toLowerCase() == 'no topic') return;
-
-    final renamed = await AppTextDialog.show(
-      context,
-      title: 'Rename Topic',
-      subtitle:
-          'Update the topic name. All associated flashcards will be updated automatically.',
-      hint: 'New topic name...',
-      confirmLabel: 'Save',
-      icon: CupertinoIcons.pencil,
-      initialValue: oldName,
-      onSubmit: (value) async {
-        final success = await CategoryManager.renameCategory(oldName, value);
-        if (!success) return 'Topic already exists';
-        return null;
-      },
-    );
-
-    if (renamed == null || !context.mounted) return;
-    onGenreRenamed();
-    SnackBarHelper.showSuccess(context, "Renamed topic to '$renamed'");
-  }
+Future<String?> showRenameGenreDialog(
+  BuildContext context, {
+  required String currentName,
+  required List<String> existingCategories,
+}) {
+  return showAppTextDialog(
+    context: context,
+    title: 'topics.rename_topic'.tr(),
+    hintText: 'topics.topic_name_hint'.tr(),
+    initialValue: currentName,
+    confirmLabel: 'common.rename'.tr(),
+    validator: (value) {
+      if (value.isEmpty) return 'topics.topic_name_hint'.tr();
+      if (value.toLowerCase() != currentName.toLowerCase() &&
+          CategoryManager.categoryExists(value, existingCategories)) {
+        return 'topics.topic_exists'.tr();
+      }
+      return null;
+    },
+  );
 }

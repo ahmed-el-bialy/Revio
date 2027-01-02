@@ -1,195 +1,222 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/helpers/category_filter_helper.dart';
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/helpers/snackbar_helper.dart';
+import '../../../../core/helpers/topic_localizer.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_buttons.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../../core/widgets/app_section_header.dart';
+import '../../../../core/widgets/app_shell_scaffold.dart';
 import '../../../cards/data/models/card_model.dart';
 import '../../logic/quiz_state.dart';
-import 'quiz_favorites_toggle_card.dart';
 import 'quiz_mode_card.dart';
-import 'quiz_setup_header.dart';
-import 'quiz_summary_banner.dart';
-import 'quiz_topic_selector_card.dart';
 
 class QuizSetupView extends StatefulWidget {
-  final List<CardModel> cards;
-  final bool isLoading;
-  final bool hasError;
-  final VoidCallback? onRetry;
-  final void Function(QuizMode mode, List<CardModel> selectedCards) onStartQuiz;
-
   const QuizSetupView({
     super.key,
     required this.cards,
-    this.isLoading = false,
-    this.hasError = false,
-    this.onRetry,
     required this.onStartQuiz,
   });
+
+  final List<CardModel> cards;
+  final void Function(QuizMode mode, List<CardModel> filtered, Set<String> topics)
+      onStartQuiz;
 
   @override
   State<QuizSetupView> createState() => _QuizSetupViewState();
 }
 
 class _QuizSetupViewState extends State<QuizSetupView> {
-  Set<String> _selectedCategories = {'All'};
-  bool _onlyFavorites = false;
-  QuizMode _selectedMode = QuizMode.multipleChoice;
+  QuizMode _mode = QuizMode.multipleChoice;
+  Set<String> _selectedTopics = {'All'};
+  bool _favoritesOnly = false;
 
   List<CardModel> get _filteredCards {
-    return widget.cards.where((card) {
-      final cardCat = (card.category ?? 'No Topic').trim();
-      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
-
-      final matchesCat =
-          _selectedCategories.contains('All') ||
-          _selectedCategories.isEmpty ||
-          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
-          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
-              (card.category == null ||
-                  card.category!.trim().isEmpty ||
-                  card.category!.trim().toLowerCase() == 'no topic'));
-      final matchesFav = !_onlyFavorites || (card.isFavorite ?? false);
-      return matchesCat && matchesFav;
+    final filterTopics =
+        _selectedTopics.isNotEmpty && !_selectedTopics.contains('All');
+    return widget.cards.where((c) {
+      if (_favoritesOnly && !(c.isFavorite ?? false)) return false;
+      if (filterTopics) {
+        final cat = (c.category == null || c.category!.isEmpty)
+            ? 'No Topic'
+            : c.category!;
+        if (!_selectedTopics.contains(cat)) return false;
+      }
+      return true;
     }).toList();
   }
 
-  void _openTopicSelectionModal(BuildContext context) {
+  void _openTopicFilter() {
     CategoryFilterHelper.showCategoryFilterModal(
       context: context,
-      selectedCategories: _selectedCategories,
-      onlyFavorites: _onlyFavorites,
+      selectedCategories: _selectedTopics,
       cards: widget.cards,
-      onCategoriesChanged: (cats) {
-        setState(() {
-          _selectedCategories = cats;
-        });
-      },
-      onFavoritesToggled: (fav) {
-        setState(() {
-          _onlyFavorites = fav;
-        });
-      },
-      onResetFilters: () {
-        setState(() {
-          _selectedCategories = {'All'};
-          _onlyFavorites = false;
-        });
-      },
+      onlyFavorites: _favoritesOnly,
+      onCategoriesChanged: (next) => setState(() => _selectedTopics = next),
+      onFavoritesToggled: (val) => setState(() => _favoritesOnly = val),
+      onResetFilters: () => setState(() {
+        _selectedTopics = {'All'};
+        _favoritesOnly = false;
+      }),
     );
+  }
+
+  void _handleStart() {
+    final pool = _filteredCards;
+    final minRequired = _mode == QuizMode.multipleChoice ? 3 : 1;
+    if (pool.length < minRequired) {
+      SnackBarHelper.showError(
+        context,
+        _mode == QuizMode.multipleChoice
+            ? 'quiz.not_enough_mcq'.tr()
+            : 'quiz.not_enough_typing'.tr(),
+      );
+      return;
+    }
+    widget.onStartQuiz(_mode, pool, Set<String>.from(_selectedTopics));
   }
 
   @override
   Widget build(BuildContext context) {
-    final activeSubset = _filteredCards;
-    final topicDisplayText =
-        _selectedCategories.contains('All') || _selectedCategories.isEmpty
-            ? 'All Topics'
-            : _selectedCategories.join(', ');
+    final colors = context.colors;
+    final pool = _filteredCards;
+    final favCount = widget.cards.where((c) => c.isFavorite ?? false).length;
+    final topicsLabel = _selectedTopics.contains('All') || _selectedTopics.isEmpty
+        ? 'quiz.all_topics'.tr()
+        : _selectedTopics.map(localizeTopic).join('، ');
+    final chevron = context.isRtl
+        ? CupertinoIcons.chevron_left
+        : CupertinoIcons.chevron_right;
 
-    return Material(
-      color: Colors.transparent,
-      child: SafeArea(
-        child: Center(
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: AppShellScaffold.openDrawer,
+          icon: const Icon(CupertinoIcons.line_horizontal_3),
+        ),
+        title: Text('quiz.title'.tr(), style: AppTextStyles.title(context)),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 750),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  verticalSpacing(8),
-                  const QuizSetupHeader(),
-                  verticalSpacing(18),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.only(bottom: 30.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Configure Quiz",
-                            style: AppStyles.font24BoldIceBlueManrope.copyWith(
-                              fontSize: 26.sp,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          verticalSpacing(6),
-                          Text(
-                            "Choose your topics, options, and quiz mode.",
-                            style: AppStyles.font14White70,
-                          ),
-                          verticalSpacing(20),
-                          QuizTopicSelectorCard(
-                            topicDisplayText: topicDisplayText,
-                            onTap: () => _openTopicSelectionModal(context),
-                          ),
-                          verticalSpacing(16),
-                          QuizFavoritesToggleCard(
-                            onlyFavorites: _onlyFavorites,
-                            onChanged: (fav) =>
-                                setState(() => _onlyFavorites = fav),
-                          ),
-                          verticalSpacing(20),
-                          Text(
-                            "Quiz Mode",
-                            style: AppStyles.font16WhiteSemiBold.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          verticalSpacing(10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: QuizModeCard(
-                                  title: "Multiple Choice",
-                                  subtitle: "Pick from 4 options",
-                                  icon: CupertinoIcons.list_bullet,
-                                  isSelected:
-                                      _selectedMode == QuizMode.multipleChoice,
-                                  onTap: () => setState(
-                                    () => _selectedMode = QuizMode.multipleChoice,
-                                  ),
-                                ),
-                              ),
-                              horizontalSpacing(12),
-                              Expanded(
-                                child: QuizModeCard(
-                                  title: "Smart Typing",
-                                  subtitle: "Type the answer",
-                                  icon: CupertinoIcons.keyboard,
-                                  isSelected: _selectedMode == QuizMode.typing,
-                                  onTap: () => setState(
-                                    () => _selectedMode = QuizMode.typing,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          verticalSpacing(24),
-                          QuizSummaryBanner(
-                            activeSubsetLength: activeSubset.length,
-                            isLoading: widget.isLoading,
-                            onStartQuiz: () => widget.onStartQuiz(
-                              _selectedMode,
-                              activeSubset,
-                            ),
-                          ),
-                          if (widget.isLoading) ...[
-                            verticalSpacing(20),
-                            const Center(
-                              child: CircularProgressIndicator(),
+            constraints: const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+            child: ListView(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                AppSizes.pagePadding,
+                8.h,
+                AppSizes.pagePadding,
+                24.h,
+              ),
+              children: [
+                Text(
+                  'quiz.setup_subtitle'.tr(),
+                  style: AppTextStyles.secondary(context),
+                ),
+                AppSpacing.vXl,
+                AppSectionHeader(title: 'quiz.mode_title'.tr()),
+                AppSpacing.vSm,
+                QuizModeCard(
+                  icon: CupertinoIcons.list_bullet,
+                  title: 'quiz.mode_mcq'.tr(),
+                  description: 'quiz.mode_mcq_desc'.tr(),
+                  isSelected: _mode == QuizMode.multipleChoice,
+                  onTap: () => setState(() => _mode = QuizMode.multipleChoice),
+                ),
+                AppSpacing.vSm,
+                QuizModeCard(
+                  icon: CupertinoIcons.keyboard,
+                  title: 'quiz.mode_typing'.tr(),
+                  description: 'quiz.mode_typing_desc'.tr(),
+                  isSelected: _mode == QuizMode.typing,
+                  onTap: () => setState(() => _mode = QuizMode.typing),
+                ),
+                AppSpacing.vXl,
+                AppSectionHeader(title: 'quiz.topics_title'.tr()),
+                AppSpacing.vSm,
+                AppCard(
+                  onTap: _openTopicFilter,
+                  padding: EdgeInsetsDirectional.all(14.w),
+                  child: Row(
+                    children: [
+                      Icon(
+                        CupertinoIcons.tag,
+                        size: AppSizes.iconSm,
+                        color: colors.textSecondary,
+                      ),
+                      AppSpacing.hMd,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(topicsLabel, style: AppTextStyles.subtitle(context)),
+                            AppSpacing.vXs,
+                            Text(
+                              pool.length == 1
+                                  ? 'common.card_singular'.tr()
+                                  : 'common.cards_count'.tr(args: ['${pool.length}']),
+                              style: AppTextStyles.caption(context),
                             ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
+                      Icon(chevron, size: AppSizes.iconXs, color: colors.textMuted),
+                    ],
                   ),
-                ],
-              ),
+                ),
+                AppSpacing.vSm,
+                AppCard(
+                  onTap: () => setState(() => _favoritesOnly = !_favoritesOnly),
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: 14.w,
+                    vertical: 10.h,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _favoritesOnly
+                            ? CupertinoIcons.heart_fill
+                            : CupertinoIcons.heart,
+                        size: AppSizes.iconSm,
+                        color: _favoritesOnly ? colors.accent : colors.textSecondary,
+                      ),
+                      AppSpacing.hMd,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'quiz.favorites_only'.tr(),
+                              style: AppTextStyles.subtitle(context),
+                            ),
+                            Text(
+                              'quiz.favorites_only_desc'.tr(args: ['$favCount']),
+                              style: AppTextStyles.caption(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch.adaptive(
+                        value: _favoritesOnly,
+                        onChanged: (v) => setState(() => _favoritesOnly = v),
+                      ),
+                    ],
+                  ),
+                ),
+                AppSpacing.vXxl,
+                AppPrimaryButton(
+                  label: 'quiz.start_button'.tr(),
+                  icon: CupertinoIcons.play_fill,
+                  onPressed: _handleStart,
+                ),
+              ],
             ),
           ),
         ),

@@ -1,316 +1,253 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flip_card_plus/flip_card_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flip_card/flip_card.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/helpers/category_filter_helper.dart';
-import '../../../core/helpers/routing_extension.dart';
-import '../../../core/helpers/spacing.dart';
-import '../../../core/theming/app_colors.dart';
-import '../../../core/theming/app_styles.dart';
+import '../../../core/helpers/snackbar_helper.dart';
+import '../../../core/routing/route_names.dart';
+import '../../../core/theming/app_sizes.dart';
+import '../../../core/theming/app_spacing.dart';
+import '../../../core/theming/app_text_styles.dart';
 import '../../../core/widgets/active_filter_banner.dart';
-import '../../../core/widgets/app_background_glow.dart';
-import '../../../core/widgets/press_scale_widget.dart';
+import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_shell_scaffold.dart';
 import '../../cards/data/models/card_model.dart';
 import '../../cards/logic/get_all_cards_cubit.dart';
 import '../../cards/logic/get_all_cards_state.dart';
+import '../../quiz/logic/quiz_history_cubit.dart';
+import '../logic/study_cubit.dart';
 import 'widgets/study_empty_state.dart';
 import 'widgets/study_flash_card.dart';
 import 'widgets/study_navigation_row.dart';
 import 'widgets/study_progress_row.dart';
+import 'widgets/study_rating_bar.dart';
 
 class StudyScreen extends StatefulWidget {
-  const StudyScreen({super.key});
+  const StudyScreen({
+    super.key,
+    this.initialCategory,
+    this.initialFavoritesOnly = false,
+    this.initialDueOnly = true,
+  });
+
+  final String? initialCategory;
+  final bool initialFavoritesOnly;
+  final bool initialDueOnly;
 
   @override
   State<StudyScreen> createState() => _StudyScreenState();
 }
 
 class _StudyScreenState extends State<StudyScreen> {
-  int _currentIndex = 0;
-  Set<String> _selectedCategories = {'All'};
-  bool _onlyFavorites = false;
-  final Map<String, GlobalKey<FlipCardState>> _flipKeys = {};
+  late final StudyCubit _studyCubit;
+  final FlipCardPlusController _flipController = FlipCardPlusController();
 
-  GlobalKey<FlipCardState> _getFlipKey(String id) {
-    return _flipKeys.putIfAbsent(id, () => GlobalKey<FlipCardState>());
+  @override
+  void initState() {
+    super.initState();
+    final initialCats = (widget.initialCategory != null &&
+            widget.initialCategory!.isNotEmpty)
+        ? {widget.initialCategory!}
+        : {'All'};
+    _studyCubit = StudyCubit(
+      initialCategories: initialCats,
+      initialFavoritesOnly: widget.initialFavoritesOnly,
+      initialDueOnly: widget.initialDueOnly,
+    );
+
+    final cardsState = context.read<GetAllCardsCubit>().state;
+    if (cardsState is CardsLoadedSuccess) {
+      _studyCubit.syncCards(cardsState.cards, resetSession: true);
+    }
   }
 
-  List<CardModel> _filterCards(List<CardModel> allCards) {
-    return allCards.where((card) {
-      final cardCat = (card.category ?? 'No Topic').trim();
-      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
-
-      final matchesCat =
-          _selectedCategories.contains('All') ||
-          _selectedCategories.isEmpty ||
-          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
-          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
-              (card.category == null ||
-                  card.category!.trim().isEmpty ||
-                  card.category!.trim().toLowerCase() == 'no topic'));
-      final matchesFav = !_onlyFavorites || (card.isFavorite ?? false);
-      return matchesCat && matchesFav;
-    }).toList();
+  @override
+  void dispose() {
+    _studyCubit.close();
+    super.dispose();
   }
 
-  void _shuffle(List<CardModel> allFiltered) {
-    setState(() {
-      _currentIndex = 0;
-      _flipKeys.clear();
-    });
-  }
-
-  void _resetFlipKey(String id) {
-    _flipKeys.remove(id);
+  void _openFilterSheet(List<CardModel> allCards, StudyState state) {
+    CategoryFilterHelper.showCategoryFilterModal(
+      context: context,
+      selectedCategories: state.selectedCategories,
+      cards: allCards,
+      onlyFavorites: state.onlyFavorites,
+      onlyDue: state.onlyDue,
+      onCategoriesChanged: _studyCubit.setCategories,
+      onFavoritesToggled: _studyCubit.setFavoritesOnly,
+      onDueToggled: _studyCubit.setDueOnly,
+      onResetFilters: _studyCubit.resetFilters,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppBackgroundGlow(
-      variant: GlowVariant.review,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              CupertinoIcons.chevron_left,
-              color: AppColors.primaryCyan,
-            ),
-            onPressed: () => context.pop(),
-          ),
-          title: Text('Study Mode', style: AppStyles.font18BoldIndigoAccent),
-          centerTitle: true,
-          actions: [
-            Builder(
-              builder: (context) {
-                final hasActiveFilter =
-                    (!_selectedCategories.contains('All') &&
-                            _selectedCategories.isNotEmpty) ||
-                        _onlyFavorites;
-                return Padding(
-                  padding: EdgeInsets.only(right: 12.w),
-                  child: PressScale(
-                    onTap: () {
-                      final cardsState =
-                          context.read<GetAllCardsCubit>().state;
-                      final cards = cardsState is CardsLoadedSuccess
-                          ? cardsState.cards
-                          : <CardModel>[];
+    return BlocProvider.value(
+      value: _studyCubit,
+      child: BlocListener<GetAllCardsCubit, GetAllCardsState>(
+        listener: (context, cardsState) {
+          if (cardsState is CardsLoadedSuccess) {
+            _studyCubit.syncCards(cardsState.cards);
+          }
+        },
+        child: BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
+          builder: (context, cardsState) {
+            final allCards = cardsState is CardsLoadedSuccess
+                ? cardsState.cards
+                : <CardModel>[];
 
-                      CategoryFilterHelper.showCategoryFilterModal(
-                        context: context,
-                        selectedCategories: _selectedCategories,
-                        onlyFavorites: _onlyFavorites,
-                        cards: cards,
-                        onCategoriesChanged: (cats) {
-                          setState(() {
-                            _selectedCategories = cats;
-                            _currentIndex = 0;
-                            _flipKeys.clear();
-                          });
-                        },
-                        onFavoritesToggled: (fav) {
-                          setState(() {
-                            _onlyFavorites = fav;
-                            _currentIndex = 0;
-                            _flipKeys.clear();
-                          });
-                        },
-                        onResetFilters: () {
-                          setState(() {
-                            _selectedCategories = {'All'};
-                            _onlyFavorites = false;
-                            _currentIndex = 0;
-                            _flipKeys.clear();
-                          });
-                        },
-                      );
-                    },
-                    scaleDown: 0.90,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(8.w),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: hasActiveFilter
-                                ? AppColors.primaryCyan.withValues(alpha: 0.18)
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: hasActiveFilter
-                                  ? AppColors.primaryCyan.withValues(alpha: 0.5)
-                                  : Colors.transparent,
-                              width: 1.2,
-                            ),
+            return BlocBuilder<StudyCubit, StudyState>(
+              builder: (context, state) {
+                return Scaffold(
+                  appBar: AppBar(
+                    leading: IconButton(
+                      onPressed: AppShellScaffold.openDrawer,
+                      icon: const Icon(CupertinoIcons.line_horizontal_3),
+                    ),
+                    title: Text('study.title'.tr(), style: AppTextStyles.title(context)),
+                    actions: [
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(end: 12.w),
+                        child: AppIconSquareButton(
+                          icon: CupertinoIcons.line_horizontal_3_decrease,
+                          tooltip: 'study.filter'.tr(),
+                          size: 38.r,
+                          onPressed: () => _openFilterSheet(allCards, state),
+                        ),
+                      ),
+                    ],
+                  ),
+                  body: SafeArea(
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppSizes.maxContentWidth,
+                        ),
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            AppSizes.pagePadding,
+                            8.h,
+                            AppSizes.pagePadding,
+                            16.h,
                           ),
-                          child: Icon(
-                            CupertinoIcons.line_horizontal_3_decrease,
-                            color: hasActiveFilter
-                                ? AppColors.primaryCyan
-                                : AppColors.lavenderGray,
-                            size: 20.sp,
+                          child: _StudyContent(
+                            allCards: allCards,
+                            state: state,
+                            studyCubit: _studyCubit,
+                            flipController: _flipController,
                           ),
                         ),
-                        if (hasActiveFilter)
-                          Positioned(
-                            top: 2.h,
-                            right: 2.w,
-                            child: Container(
-                              width: 8.w,
-                              height: 8.w,
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryCyan,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.darkBackground,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
                   ),
                 );
               },
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
-            builder: (context, state) {
-              if (state is CardsLoading) {
-                return const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primaryCyan,
-                  ),
-                );
-              }
-
-              if (state is CardsLoadedSuccess) {
-                final allFiltered = _filterCards(state.cards);
-
-                if (allFiltered.isEmpty) {
-                  return Column(
-                    children: [
-                      ActiveFilterBanner(
-                        selectedCategories: _selectedCategories,
-                        onlyFavorites: _onlyFavorites,
-                        onClearFilters: () {
-                          setState(() {
-                            _selectedCategories = {'All'};
-                            _onlyFavorites = false;
-                            _currentIndex = 0;
-                            _flipKeys.clear();
-                          });
-                        },
-                      ),
-                      Expanded(
-                        child: StudyEmptyState(onlyFavorites: _onlyFavorites),
-                      ),
-                    ],
-                  );
-                }
-
-                if (_currentIndex >= allFiltered.length) {
-                  _currentIndex = 0;
-                }
-
-                final currentCard = allFiltered[_currentIndex];
-                final progress = (_currentIndex + 1) / allFiltered.length;
-
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 750),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20.w),
-                      child: Column(
-                        children: [
-                          ActiveFilterBanner(
-                            selectedCategories: _selectedCategories,
-                            onlyFavorites: _onlyFavorites,
-                            onClearFilters: () {
-                              setState(() {
-                                _selectedCategories = {'All'};
-                                _onlyFavorites = false;
-                                _currentIndex = 0;
-                                _flipKeys.clear();
-                              });
-                            },
-                          ),
-                          verticalSpacing(10),
-                          StudyProgressRow(
-                            current: _currentIndex + 1,
-                            total: allFiltered.length,
-                            progress: progress,
-                            onShuffle: () {
-                              _shuffle(allFiltered);
-                              context
-                                  .read<GetAllCardsCubit>()
-                                  .fetchAllCards();
-                            },
-                          ),
-                          verticalSpacing(16),
-                          Expanded(
-                            child: Center(
-                              child: GestureDetector(
-                                onHorizontalDragEnd: (details) {
-                                  if (details.primaryVelocity! < 0) {
-                                    if (_currentIndex < allFiltered.length - 1) {
-                                      _resetFlipKey(currentCard.id);
-                                      setState(() => _currentIndex++);
-                                    }
-                                  } else if (details.primaryVelocity! > 0) {
-                                    if (_currentIndex > 0) {
-                                      _resetFlipKey(currentCard.id);
-                                      setState(() => _currentIndex--);
-                                    }
-                                  }
-                                },
-                                child: StudyFlashCard(
-                                  key: ValueKey(currentCard.id),
-                                  card: currentCard,
-                                  flipKey: _getFlipKey(currentCard.id),
-                                ),
-                              ),
-                            ),
-                          ),
-                          verticalSpacing(20),
-                          StudyNavigationRow(
-                            onPrev: _currentIndex > 0
-                                ? () {
-                                    _resetFlipKey(currentCard.id);
-                                    setState(() => _currentIndex--);
-                                  }
-                                : null,
-                            onNext: _currentIndex < allFiltered.length - 1
-                                ? () {
-                                    _resetFlipKey(currentCard.id);
-                                    setState(() => _currentIndex++);
-                                  }
-                                : null,
-                            isLast:
-                                _currentIndex == allFiltered.length - 1,
-                          ),
-                          verticalSpacing(24),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
-          ),
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+class _StudyContent extends StatelessWidget {
+  const _StudyContent({
+    required this.allCards,
+    required this.state,
+    required this.studyCubit,
+    required this.flipController,
+  });
+
+  final List<CardModel> allCards;
+  final StudyState state;
+  final StudyCubit studyCubit;
+  final FlipCardPlusController flipController;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.sessionCompleted) {
+      return AppEmptyState(
+        icon: CupertinoIcons.check_mark_circled_solid,
+        title: 'study.session_done_title'.tr(),
+        subtitle: 'study.session_done_subtitle'.tr(
+          args: ['${state.reviewedCount}'],
+        ),
+        actionLabel: 'study.restart_session'.tr(),
+        actionIcon: CupertinoIcons.arrow_counterclockwise,
+        onAction: () => studyCubit.setDueOnly(false),
+      );
+    }
+
+    final current = state.currentCard;
+    if (current == null) {
+      return StudyEmptyState(
+        onlyDue: state.onlyDue,
+        hasCards: allCards.isNotEmpty,
+        onShowAll: studyCubit.resetFilters,
+        onAddCard: () => context.pushNamed(RouteNames.addCard),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ActiveFilterBanner(
+          selectedCategories: state.selectedCategories,
+          onlyFavorites: state.onlyFavorites,
+          onlyDue: state.onlyDue,
+          onClear: studyCubit.resetFilters,
+        ),
+        StudyProgressRow(
+          currentIndex: state.currentIndex,
+          total: state.deck.length,
+          canUndo: state.canUndo,
+          onUndo: studyCubit.undoLastRating,
+          onShuffle: () {
+            studyCubit.shuffleDeck();
+            SnackBarHelper.showInfo(context, 'study.shuffled'.tr());
+          },
+        ),
+        AppSpacing.vLg,
+        Expanded(
+          child: StudyFlashCard(
+            card: current,
+            controller: flipController,
+            showHint: state.showHint,
+            isDue: studyCubit.fsrsRepo.isDue(current.id),
+            onToggleHint: studyCubit.toggleHint,
+            onToggleFavorite: () =>
+                context.read<GetAllCardsCubit>().toggleFavorite(current.id),
+            onFlipDone: studyCubit.setFlipped,
+          ),
+        ),
+        AppSpacing.vLg,
+        if (state.isFlipped)
+          StudyRatingBar(
+            cardId: current.id,
+            fsrsRepo: studyCubit.fsrsRepo,
+            onRate: (rating) async {
+              await studyCubit.rateCurrent(rating);
+              if (context.mounted) {
+                context.read<QuizHistoryCubit>().loadHistory();
+              }
+            },
+          )
+        else
+          StudyNavigationRow(
+            canGoPrevious: state.currentIndex > 0,
+            canGoNext: state.currentIndex + 1 < state.deck.length,
+            onPrevious: studyCubit.goPrevious,
+            onNext: studyCubit.goNext,
+            onReveal: flipController.flip,
+          ),
+      ],
     );
   }
 }

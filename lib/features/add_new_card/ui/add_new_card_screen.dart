@@ -1,274 +1,157 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/helpers/spacing.dart';
-import '../../../core/theming/app_colors.dart';
-import '../../../core/theming/app_styles.dart';
-import '../../../core/widgets/app_background_glow.dart';
-import '../../../core/widgets/genre_chip_picker.dart';
-import 'widgets/app_text_form.dart';
-import 'widgets/appbar_body.dart';
-import 'widgets/card_form_back_scope.dart';
+import '../../../core/helpers/snackbar_helper.dart';
+import '../../../core/theming/app_sizes.dart';
+import '../../../core/theming/app_spacing.dart';
+import '../../../core/theming/app_text_styles.dart';
+import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/app_confirm_dialog.dart';
+import '../../cards/data/models/card_model.dart';
+import '../../cards/data/repo/cards_repo.dart';
+import '../../review/ui/widgets/flashcard_form_fields.dart';
 
-class AddCardScreen extends StatefulWidget {
-  const AddCardScreen({super.key});
+class AddNewCardScreen extends StatefulWidget {
+  const AddNewCardScreen({super.key});
 
   @override
-  State<AddCardScreen> createState() => _AddCardScreenState();
+  State<AddNewCardScreen> createState() => _AddNewCardScreenState();
 }
 
-class _AddCardScreenState extends State<AddCardScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _questionController = TextEditingController();
-  final _hintController = TextEditingController();
-  final _answerController = TextEditingController();
-  String _selectedCategory = AppConstants.defaultTopic;
+class _AddNewCardScreenState extends State<AddNewCardScreen> {
+  final TextEditingController _frontCtrl = TextEditingController();
+  final TextEditingController _backCtrl = TextEditingController();
+  final TextEditingController _hintCtrl = TextEditingController();
+
+  String _category = AppConstants.defaultTopic;
   bool _isFavorite = false;
+  String? _frontError;
+  String? _backError;
+  bool _isSaving = false;
+
+  bool get _hasUnsavedChanges =>
+      _frontCtrl.text.trim().isNotEmpty ||
+      _backCtrl.text.trim().isNotEmpty ||
+      _hintCtrl.text.trim().isNotEmpty;
 
   @override
   void dispose() {
-    _questionController.dispose();
-    _hintController.dispose();
-    _answerController.dispose();
+    _frontCtrl.dispose();
+    _backCtrl.dispose();
+    _hintCtrl.dispose();
     super.dispose();
+  }
+
+  Future<bool> _confirmDiscard() {
+    return showAppConfirmDialog(
+      context: context,
+      title: 'card_form.discard_title'.tr(),
+      message: 'card_form.discard_message'.tr(),
+      confirmLabel: 'common.discard'.tr(),
+      cancelLabel: 'common.keep_editing'.tr(),
+      isDestructive: true,
+    );
+  }
+
+  Future<void> _save({required bool addAnother}) async {
+    final front = _frontCtrl.text.trim();
+    final back = _backCtrl.text.trim();
+    setState(() {
+      _frontError = front.isEmpty ? 'card_form.front_required'.tr() : null;
+      _backError = back.isEmpty ? 'card_form.back_required'.tr() : null;
+    });
+    if (front.isEmpty || back.isEmpty) return;
+
+    setState(() => _isSaving = true);
+    final card = CardModel(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      category: _category,
+      front: front,
+      hint: _hintCtrl.text.trim().isEmpty ? null : _hintCtrl.text.trim(),
+      back: back,
+      isFavorite: _isFavorite,
+      difficulty: 0,
+      createdAt: DateTime.now(),
+    );
+
+    await CardsRepo().saveCard(card);
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    SnackBarHelper.showSuccess(context, 'library.card_added'.tr());
+
+    if (addAnother) {
+      _frontCtrl.clear();
+      _backCtrl.clear();
+      _hintCtrl.clear();
+      setState(() => _isFavorite = false);
+    } else {
+      context.pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return CardFormBackScope(
-      questionController: _questionController,
-      hintController: _hintController,
-      answerController: _answerController,
-      child: AppBackgroundGlow(
-        variant: GlowVariant.addCard,
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          body: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 750),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 10.h,
-                      ),
-                      child: Form(
-                        key: _formKey,
-                        child: CustomScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: AppbarBody(
-                                questionController: _questionController,
-                                hintController: _hintController,
-                                answerController: _answerController,
-                                selectedCategory: _selectedCategory,
-                                formKey: _formKey,
-                                isFavorite: _isFavorite,
-                              ),
-                            ),
-                            sliverVerticalSpacing(20),
-                            SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const _SectionLabel(
-                                    label: "Topic / Category",
-                                  ),
-                                  verticalSpacing(10),
-                                  GenreChipPicker(
-                                    selectedCategory: _selectedCategory,
-                                    onCategorySelected: (cat) => setState(
-                                      () => _selectedCategory = cat,
-                                    ),
-                                  ),
-                                  verticalSpacing(24),
-                                  const _SectionLabel(
-                                    label: "Question (Front)",
-                                  ),
-                                  verticalSpacing(10),
-                                  AppTextForm(
-                                    controller: _questionController,
-                                    hint: "What do you want to remember?",
-                                    maxLines: 3,
-                                    validator: (v) {
-                                      if (v == null || v.trim().isEmpty) {
-                                        return 'Please enter a question';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  verticalSpacing(20),
-                                  const _SectionLabel(
-                                    label: "Hint",
-                                    badge: "Optional",
-                                  ),
-                                  verticalSpacing(10),
-                                  AppTextForm(
-                                    controller: _hintController,
-                                    maxLines: 2,
-                                    hint: "A small clue to help recall...",
-                                  ),
-                                  verticalSpacing(20),
-                                  const _SectionLabel(label: "Answer (Back)"),
-                                  verticalSpacing(10),
-                                  AppTextForm(
-                                    controller: _answerController,
-                                    maxLines: 4,
-                                    hint: "The answer or explanation...",
-                                    validator: (v) {
-                                      if (v == null || v.trim().isEmpty) {
-                                        return 'Please enter an answer';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  verticalSpacing(24),
-                                  GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () => setState(
-                                      () => _isFavorite = !_isFavorite,
-                                    ),
-                                    child: Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16.w,
-                                        vertical: 12.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.surfaceDark,
-                                        borderRadius:
-                                            BorderRadius.circular(16.r),
-                                        border: Border.all(
-                                          color: _isFavorite
-                                              ? AppColors.primaryCyan
-                                              : AppColors.white.withValues(
-                                                  alpha: 0.08,
-                                                ),
-                                          width: _isFavorite ? 1.5 : 1,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            padding: EdgeInsets.all(8.w),
-                                            decoration: BoxDecoration(
-                                              color: _isFavorite
-                                                  ? AppColors.primaryCyan
-                                                      .withValues(alpha: 0.15)
-                                                  : AppColors.cardSurface,
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Icon(
-                                              _isFavorite
-                                                  ? CupertinoIcons.heart_fill
-                                                  : CupertinoIcons.heart,
-                                              color: _isFavorite
-                                                  ? AppColors.primaryCyan
-                                                  : AppColors.lavenderGray,
-                                              size: 18.sp,
-                                            ),
-                                          ),
-                                          horizontalSpacing(12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  "Mark as Favorite",
-                                                  style: AppStyles
-                                                      .font16WhiteSemiBold
-                                                      .copyWith(
-                                                    fontSize: 15.sp,
-                                                    fontWeight:
-                                                        FontWeight.w700,
-                                                  ),
-                                                ),
-                                                verticalSpacing(2),
-                                                Text(
-                                                  "Add this card to your favorites list instantly",
-                                                  style: AppStyles
-                                                      .font13GrayMedium
-                                                      .copyWith(
-                                                    color: AppColors
-                                                        .lavenderGray,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          CupertinoSwitch(
-                                            value: _isFavorite,
-                                            activeTrackColor: AppColors.primaryCyan,
-                                            onChanged: (fav) => setState(
-                                              () => _isFavorite = fav,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  verticalSpacing(40),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+    return PopScope(
+      canPop: !_hasUnsavedChanges,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final discard = await _confirmDiscard();
+        if (discard && context.mounted) {
+          context.pop();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'card_form.title_add'.tr(),
+            style: AppTextStyles.title(context),
+          ),
+        ),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+              child: ListView(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  AppSizes.pagePadding,
+                  8.h,
+                  AppSizes.pagePadding,
+                  24.h,
+                ),
+                children: [
+                  FlashcardFormFields(
+                    frontController: _frontCtrl,
+                    backController: _backCtrl,
+                    hintController: _hintCtrl,
+                    selectedCategory: _category,
+                    isFavorite: _isFavorite,
+                    frontError: _frontError,
+                    backError: _backError,
+                    onCategoryChanged: (c) => setState(() => _category = c),
+                    onFavoriteChanged: (f) => setState(() => _isFavorite = f),
                   ),
-                );
-              },
+                  AppSpacing.vXl,
+                  AppPrimaryButton(
+                    label: 'card_form.save_card'.tr(),
+                    isLoading: _isSaving,
+                    onPressed: () => _save(addAnother: false),
+                  ),
+                  AppSpacing.vSm,
+                  AppSecondaryButton(
+                    label: 'card_form.save_and_add'.tr(),
+                    onPressed: _isSaving ? null : () => _save(addAnother: true),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  final String label;
-  final String? badge;
-
-  const _SectionLabel({required this.label, this.badge});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          label,
-          style: AppStyles.font16LavenderGray.copyWith(
-            fontWeight: FontWeight.w600,
-            color: AppColors.lavenderGray,
-          ),
-        ),
-        if (badge != null) ...[
-          horizontalSpacing(8),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-            decoration: BoxDecoration(
-              color: AppColors.primaryTeal.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6.r),
-              border: Border.all(
-                color: AppColors.primaryTeal.withValues(alpha: 0.3),
-              ),
-            ),
-            child: Text(
-              badge!,
-              style: AppStyles.font11GrayRegular.copyWith(
-                color: AppColors.primaryTeal,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ],
     );
   }
 }

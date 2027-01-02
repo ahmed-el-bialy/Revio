@@ -10,13 +10,12 @@ class ConfirmMessage {
     required DeleteCardCubit deleteCubit,
     required CardModel cardModel,
   }) async {
-    final confirmed = await AppConfirmDialog.show(
-      context,
+    final confirmed = await showAppConfirmDialog(
+      context: context,
       title: 'Delete Flashcard',
       message:
           'Are you sure you want to delete this card? This action cannot be undone.',
       confirmLabel: 'Delete',
-      icon: CupertinoIcons.trash_fill,
       isDestructive: true,
     );
     if (confirmed) {

@@ -1,113 +1,85 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../helpers/routing_extension.dart';
-import '../helpers/spacing.dart';
-import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 import 'app_buttons.dart';
 
-class AppConfirmDialog extends StatelessWidget {
-  final String title;
-  final String message;
-  final String confirmLabel;
-  final IconData icon;
-  final bool isDestructive;
-  final String cancelLabel;
+Future<bool> showAppConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  String? confirmLabel,
+  String? cancelLabel,
+  bool isDestructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AppConfirmDialog(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel ?? 'common.confirm'.tr(),
+      cancelLabel: cancelLabel ?? 'common.cancel'.tr(),
+      isDestructive: isDestructive,
+    ),
+  );
+  return result ?? false;
+}
 
+class AppConfirmDialog extends StatelessWidget {
   const AppConfirmDialog({
     super.key,
     required this.title,
     required this.message,
     required this.confirmLabel,
-    this.icon = CupertinoIcons.exclamationmark_triangle_fill,
+    required this.cancelLabel,
     this.isDestructive = false,
-    this.cancelLabel = 'Cancel',
   });
 
-  static Future<bool> show(
-    BuildContext context, {
-    required String title,
-    required String message,
-    required String confirmLabel,
-    IconData icon = CupertinoIcons.exclamationmark_triangle_fill,
-    bool isDestructive = false,
-    String cancelLabel = 'Cancel',
-  }) async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (_) => AppConfirmDialog(
-        title: title,
-        message: message,
-        confirmLabel: confirmLabel,
-        icon: icon,
-        isDestructive: isDestructive,
-        cancelLabel: cancelLabel,
-      ),
-    );
-    return result ?? false;
-  }
+  final String title;
+  final String message;
+  final String confirmLabel;
+  final String cancelLabel;
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
-    final accent = isDestructive ? AppColors.errorRed : AppColors.primaryCyan;
+    final colors = context.colors;
 
     return Dialog(
-      backgroundColor: AppColors.surfaceDark,
-      insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24.r),
-        side: BorderSide(color: accent.withValues(alpha: 0.35), width: 1.5),
-      ),
+      insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(20.w, 22.h, 20.w, 18.h),
+        padding: EdgeInsetsDirectional.all(20.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.14),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: accent, size: 24.sp),
-            ),
-            verticalSpacing(16),
-            Text(
-              title,
-              style: AppStyles.font17WhiteBold.copyWith(
-                fontSize: 19.sp,
-                fontWeight: FontWeight.w800,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            verticalSpacing(8),
-            Text(
-              message,
-              style: AppStyles.font14White70.copyWith(height: 1.45),
-              textAlign: TextAlign.center,
-            ),
-            verticalSpacing(22),
+            Text(title, style: AppTextStyles.title(context)),
+            AppSpacing.vSm,
+            Text(message, style: AppTextStyles.secondary(context)),
+            AppSpacing.vXl,
             Row(
               children: [
                 Expanded(
-                  child: AppButton.secondary(
+                  child: AppSecondaryButton(
                     label: cancelLabel,
-                    onPressed: () => context.pop(false),
+                    height: AppSizes.buttonHeightSm,
+                    onPressed: () => Navigator.of(context).pop(false),
                   ),
                 ),
-                horizontalSpacing(12),
+                AppSpacing.hMd,
                 Expanded(
-                  child: isDestructive
-                      ? AppButton.danger(
-                          label: confirmLabel,
-                          onPressed: () => context.pop(true),
-                        )
-                      : AppButton.primary(
-                          label: confirmLabel,
-                          onPressed: () => context.pop(true),
-                        ),
+                  child: AppPrimaryButton(
+                    label: confirmLabel,
+                    height: AppSizes.buttonHeightSm,
+                    backgroundColor: isDestructive ? colors.error : colors.accent,
+                    foregroundColor:
+                        isDestructive ? Colors.white : colors.onAccent,
+                    onPressed: () => Navigator.of(context).pop(true),
+                  ),
                 ),
               ],
             ),

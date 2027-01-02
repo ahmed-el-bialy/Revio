@@ -1,13 +1,9 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../../../../core/widgets/press_scale_widget.dart';
 
 class CardActionIcon extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final VoidCallback onPressed;
-  final String? tooltip;
-
   const CardActionIcon({
     super.key,
     required this.icon,
@@ -16,14 +12,18 @@ class CardActionIcon extends StatelessWidget {
     this.tooltip,
   });
 
+  final IconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
       label: tooltip,
-      child: PressScale(
+      child: PressScaleWidget(
         onTap: onPressed,
-        scaleDown: 0.90,
         child: SizedBox(
           width: 44.w,
           height: 44.w,

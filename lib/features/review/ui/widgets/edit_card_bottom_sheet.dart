@@ -1,120 +1,110 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/helpers/routing_extension.dart';
-import '../../../../core/helpers/spacing.dart';
+import '../../../../core/helpers/snackbar_helper.dart';
+import '../../../../core/theming/app_spacing.dart';
 import '../../../../core/widgets/app_buttons.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../cards/data/models/card_model.dart';
+import '../../../cards/data/repo/cards_repo.dart';
 import 'flashcard_form_fields.dart';
 
-class EditCardBottomSheet extends StatefulWidget {
-  final CardModel cardModel;
-  final Function(CardModel updatedCard) onCardUpdated;
-  final VoidCallback? onDeleteCard;
-
-  const EditCardBottomSheet({
-    super.key,
-    required this.cardModel,
-    required this.onCardUpdated,
-    this.onDeleteCard,
-  });
-
-  @override
-  State<EditCardBottomSheet> createState() => _EditCardBottomSheetState();
+Future<void> showEditCardSheet(BuildContext context, CardModel card) {
+  return showAppSheet<void>(
+    context: context,
+    title: 'card_form.title_edit'.tr(),
+    child: _EditCardSheetBody(card: card),
+  );
 }
 
-class _EditCardBottomSheetState extends State<EditCardBottomSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _questionController;
-  late final TextEditingController _hintController;
-  late final TextEditingController _answerController;
-  late String _selectedCategory;
+class _EditCardSheetBody extends StatefulWidget {
+  const _EditCardSheetBody({required this.card});
+
+  final CardModel card;
+
+  @override
+  State<_EditCardSheetBody> createState() => _EditCardSheetBodyState();
+}
+
+class _EditCardSheetBodyState extends State<_EditCardSheetBody> {
+  late final TextEditingController _frontCtrl;
+  late final TextEditingController _backCtrl;
+  late final TextEditingController _hintCtrl;
+  late String _category;
   late bool _isFavorite;
+  String? _frontError;
+  String? _backError;
 
   @override
   void initState() {
     super.initState();
-    _questionController = TextEditingController(text: widget.cardModel.front);
-    _hintController = TextEditingController(text: widget.cardModel.hint ?? '');
-    _answerController = TextEditingController(text: widget.cardModel.back);
-    _selectedCategory = widget.cardModel.category ?? AppConstants.defaultTopic;
-    _isFavorite = widget.cardModel.isFavorite ?? false;
+    _frontCtrl = TextEditingController(text: widget.card.front);
+    _backCtrl = TextEditingController(text: widget.card.back);
+    _hintCtrl = TextEditingController(text: widget.card.hint ?? '');
+    _category = (widget.card.category == null || widget.card.category!.isEmpty)
+        ? AppConstants.defaultTopic
+        : widget.card.category!;
+    _isFavorite = widget.card.isFavorite ?? false;
   }
 
   @override
   void dispose() {
-    _questionController.dispose();
-    _hintController.dispose();
-    _answerController.dispose();
+    _frontCtrl.dispose();
+    _backCtrl.dispose();
+    _hintCtrl.dispose();
     super.dispose();
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    final front = _frontCtrl.text.trim();
+    final back = _backCtrl.text.trim();
+    setState(() {
+      _frontError = front.isEmpty ? 'card_form.front_required'.tr() : null;
+      _backError = back.isEmpty ? 'card_form.back_required'.tr() : null;
+    });
+    if (front.isEmpty || back.isEmpty) return;
 
-    widget.onCardUpdated(
-      CardModel(
-        id: widget.cardModel.id,
-        category: _selectedCategory,
-        front: _questionController.text.trim(),
-        hint: _hintController.text.trim().isEmpty
-            ? null
-            : _hintController.text.trim(),
-        back: _answerController.text.trim(),
-        isFavorite: _isFavorite,
-        difficulty: widget.cardModel.difficulty,
-        createdAt: widget.cardModel.createdAt,
-      ),
+    final updated = CardModel(
+      id: widget.card.id,
+      category: _category,
+      front: front,
+      hint: _hintCtrl.text.trim().isEmpty ? null : _hintCtrl.text.trim(),
+      back: back,
+      isFavorite: _isFavorite,
+      difficulty: widget.card.difficulty,
+      createdAt: widget.card.createdAt,
     );
-    context.pop();
+    await CardsRepo().updateCard(updated);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    SnackBarHelper.showSuccess(context, 'library.card_updated'.tr());
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppSheetFrame(
-      title: 'Edit flashcard',
-      icon: CupertinoIcons.pencil,
-      actions: [
-        Row(
-          children: [
-            if (widget.onDeleteCard != null) ...[
-              Expanded(
-                child: AppButton.danger(
-                  label: 'Delete',
-                  icon: CupertinoIcons.trash,
-                  onPressed: () {
-                    widget.onDeleteCard!();
-                    context.pop();
-                  },
-                ),
-              ),
-              horizontalSpacing(12),
-            ],
-            Expanded(
-              flex: 2,
-              child: AppButton.primary(
-                label: 'Save changes',
-                onPressed: _save,
-              ),
-            ),
-          ],
+    return ListView(
+      shrinkWrap: true,
+      padding: EdgeInsetsDirectional.fromSTEB(20.w, 16.h, 20.w, 20.h),
+      children: [
+        FlashcardFormFields(
+          frontController: _frontCtrl,
+          backController: _backCtrl,
+          hintController: _hintCtrl,
+          selectedCategory: _category,
+          isFavorite: _isFavorite,
+          frontError: _frontError,
+          backError: _backError,
+          onCategoryChanged: (c) => setState(() => _category = c),
+          onFavoriteChanged: (f) => setState(() => _isFavorite = f),
+        ),
+        AppSpacing.vXl,
+        AppPrimaryButton(
+          label: 'card_form.save_changes'.tr(),
+          onPressed: _save,
         ),
       ],
-      child: Form(
-        key: _formKey,
-        child: FlashcardFormFields(
-          questionController: _questionController,
-          hintController: _hintController,
-          answerController: _answerController,
-          selectedCategory: _selectedCategory,
-          onCategorySelected: (category) {
-            setState(() => _selectedCategory = category);
-          },
-          isFavorite: _isFavorite,
-          onFavoriteChanged: (fav) => setState(() => _isFavorite = fav),
-        ),
-      ),
     );
   }
 }

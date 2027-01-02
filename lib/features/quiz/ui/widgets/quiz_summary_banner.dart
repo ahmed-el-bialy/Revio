@@ -75,7 +75,7 @@ class QuizSummaryBanner extends StatelessWidget {
         verticalSpacing(24),
         SizedBox(
           width: double.infinity,
-          child: AppButton.primary(
+          child: AppPrimaryButton(
             label: "Start Quiz Now",
             icon: CupertinoIcons.play_fill,
             onPressed: hasEnoughCards ? onStartQuiz : null,

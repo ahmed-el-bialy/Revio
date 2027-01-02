@@ -1,15 +1,18 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/app_confirm_dialog.dart';
 
 class QuizExitDialog {
+  const QuizExitDialog._();
+
   static Future<bool> show(BuildContext context) {
-    return AppConfirmDialog.show(
-      context,
-      title: 'Exit Quiz?',
-      message: 'Your current quiz progress will be lost if you leave now.',
-      confirmLabel: 'Exit',
-      icon: CupertinoIcons.exclamationmark_triangle_fill,
+    return showAppConfirmDialog(
+      context: context,
+      title: 'quiz.exit_title'.tr(),
+      message: 'quiz.exit_message'.tr(),
+      confirmLabel: 'quiz.leave'.tr(),
+      cancelLabel: 'common.cancel'.tr(),
       isDestructive: true,
     );
   }

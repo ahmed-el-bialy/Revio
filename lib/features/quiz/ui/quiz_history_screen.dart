@@ -1,268 +1,167 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/helpers/routing_extension.dart';
-import '../../../core/helpers/spacing.dart';
-import '../../../core/theming/app_colors.dart';
-import '../../../core/theming/app_styles.dart';
-import '../../../core/widgets/app_background_glow.dart';
+import '../../../core/helpers/snackbar_helper.dart';
+import '../../../core/theming/app_sizes.dart';
+import '../../../core/theming/app_spacing.dart';
+import '../../../core/theming/app_text_styles.dart';
+import '../../../core/theming/app_theme_extension.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_dialog.dart';
+import '../../../core/widgets/app_empty_state.dart';
 import '../data/models/quiz_result_model.dart';
-import '../data/repo/quiz_history_repo.dart';
+import '../logic/quiz_history_cubit.dart';
 
-class QuizHistoryScreen extends StatefulWidget {
+class QuizHistoryScreen extends StatelessWidget {
   const QuizHistoryScreen({super.key});
 
-  @override
-  State<QuizHistoryScreen> createState() => _QuizHistoryScreenState();
-}
-
-class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
-  List<QuizResultModel> _history = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadHistory();
-  }
-
-  void _loadHistory() {
-    setState(() {
-      _history = QuizHistoryRepo().getAllResults();
-    });
-  }
-
-  Future<void> _deleteEntry(String id) async {
-    final confirm = await AppConfirmDialog.show(
-      context,
-      title: "Delete Result?",
-      message: "This quiz result will be removed from history.",
-      confirmLabel: "Delete",
-      icon: CupertinoIcons.trash_fill,
+  Future<void> _confirmClear(BuildContext context) async {
+    final confirmed = await showAppConfirmDialog(
+      context: context,
+      title: 'history.clear_all'.tr(),
+      message: 'history.clear_confirm'.tr(),
+      confirmLabel: 'common.delete'.tr(),
       isDestructive: true,
     );
-    if (confirm == true) {
-      await QuizHistoryRepo().deleteResult(id);
-      _loadHistory();
-    }
-  }
-
-  Future<void> _clearAll() async {
-    final confirm = await AppConfirmDialog.show(
-      context,
-      title: "Clear All History?",
-      message: "All saved quiz history records will be permanently deleted.",
-      confirmLabel: "Clear All",
-      icon: CupertinoIcons.trash_fill,
-      isDestructive: true,
-    );
-    if (confirm == true) {
-      await QuizHistoryRepo().clearAll();
-      _loadHistory();
+    if (confirmed && context.mounted) {
+      await context.read<QuizHistoryCubit>().clearAll();
+      if (context.mounted) {
+        SnackBarHelper.showInfo(context, 'history.cleared'.tr());
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final totalQuizzes = _history.length;
-    final double avgAccuracy = totalQuizzes > 0
-        ? _history.fold<double>(0, (sum, r) => sum + r.scorePercentage) /
-            totalQuizzes
-        : 0.0;
-
-    return AppBackgroundGlow(
-      variant: GlowVariant.quiz,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: const Icon(
-              CupertinoIcons.chevron_left,
-              color: AppColors.primaryCyan,
-            ),
-            onPressed: () => context.pop(),
-          ),
-          title: Text("Quiz History", style: AppStyles.font18BoldIndigoAccent),
-          centerTitle: true,
-          actions: [
-            if (_history.isNotEmpty)
-              IconButton(
-                icon: const Icon(
-                  CupertinoIcons.trash,
-                  color: AppColors.errorRed,
+    return BlocBuilder<QuizHistoryCubit, QuizHistoryState>(
+      builder: (context, state) {
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('history.title'.tr(), style: AppTextStyles.title(context)),
+            actions: [
+              if (state.results.isNotEmpty)
+                IconButton(
+                  tooltip: 'history.clear_all'.tr(),
+                  onPressed: () => _confirmClear(context),
+                  icon: Icon(
+                    CupertinoIcons.trash,
+                    size: AppSizes.iconSm,
+                    color: context.colors.error,
+                  ),
                 ),
-                onPressed: _clearAll,
-                tooltip: "Clear All History",
-              ),
-          ],
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 750),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20.w),
-                child: Column(
-                  children: [
-                    verticalSpacing(10),
-                    // Summary Card
-                    AppCard(
-                      borderRadius: 20,
-                      padding: EdgeInsets.all(16.w),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _buildStatItem("Quizzes", "$totalQuizzes"),
-                          Container(
-                            width: 1.w,
-                            height: 36.h,
-                            color: AppColors.white.withValues(alpha: 0.1),
-                          ),
-                          _buildStatItem(
-                            "Avg. Score",
-                            "${avgAccuracy.toStringAsFixed(0)}%",
-                          ),
-                        ],
+            ],
+          ),
+          body: SafeArea(
+            child: state.results.isEmpty
+                ? AppEmptyState(
+                    icon: CupertinoIcons.clock,
+                    title: 'history.empty_title'.tr(),
+                    subtitle: 'history.empty_subtitle'.tr(),
+                  )
+                : Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AppSizes.maxContentWidth,
+                      ),
+                      child: ListView.separated(
+                        padding: EdgeInsetsDirectional.fromSTEB(
+                          AppSizes.pagePadding,
+                          8.h,
+                          AppSizes.pagePadding,
+                          24.h,
+                        ),
+                        itemCount: state.results.length,
+                        separatorBuilder: (_, _) => AppSpacing.vSm,
+                        itemBuilder: (context, index) {
+                          final item = state.results[index];
+                          return _HistoryItemTile(
+                            result: item,
+                            onDelete: () => context
+                                .read<QuizHistoryCubit>()
+                                .deleteResult(item.id),
+                          );
+                        },
                       ),
                     ),
-                    verticalSpacing(16),
-                    Expanded(
-                      child: _history.isEmpty
-                          ? Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    CupertinoIcons.clock,
-                                    size: 56.sp,
-                                    color: AppColors.lavenderGray
-                                        .withValues(alpha: 0.3),
-                                  ),
-                                  verticalSpacing(16),
-                                  Text(
-                                    "No Quiz History",
-                                    style: AppStyles.font18WhiteBold,
-                                  ),
-                                  verticalSpacing(6),
-                                  Text(
-                                    "Complete a quiz to see your results here.",
-                                    style: AppStyles.font14White70,
-                                  ),
-                                ],
-                              ),
-                            )
-                          : ListView.separated(
-                              physics: const BouncingScrollPhysics(),
-                              itemCount: _history.length,
-                              separatorBuilder: (_, _) => verticalSpacing(10),
-                              itemBuilder: (context, index) {
-                                final result = _history[index];
-                                final score = result.scorePercentage;
-                                final dateStr =
-                                    "${result.timestamp.day}/${result.timestamp.month}/${result.timestamp.year}";
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
 
-                                return AppCard(
-                                  borderRadius: 16,
-                                  padding: EdgeInsets.all(14.w),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: EdgeInsets.all(10.w),
-                                        decoration: BoxDecoration(
-                                          color: (score >= 70
-                                                  ? AppColors.success
-                                                  : AppColors.primaryCyan)
-                                              .withValues(alpha: 0.15),
-                                          borderRadius:
-                                              BorderRadius.circular(12.r),
-                                        ),
-                                        child: Text(
-                                          "${score.toStringAsFixed(0)}%",
-                                          style: AppStyles.font16WhiteSemiBold
-                                              .copyWith(
-                                            color: score >= 70
-                                                ? AppColors.success
-                                                : AppColors.primaryCyan,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                      ),
-                                      horizontalSpacing(14),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              result.modeName,
-                                              style: AppStyles
-                                                  .font16WhiteSemiBold
-                                                  .copyWith(
-                                                fontSize: 15.sp,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            verticalSpacing(4),
-                                            Text(
-                                              "✓ ${result.correctCount}  ✗ ${result.wrongCount}  ·  $dateStr (${result.timeTakenSeconds}s)",
-                                              style: AppStyles.font13GrayMedium
-                                                  .copyWith(
-                                                color: AppColors.lavenderGray,
-                                                fontSize: 12.sp,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: Icon(
-                                          CupertinoIcons.trash,
-                                          color: AppColors.errorRed
-                                              .withValues(alpha: 0.7),
-                                          size: 16.sp,
-                                        ),
-                                        onPressed: () =>
-                                            _deleteEntry(result.id),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
+class _HistoryItemTile extends StatelessWidget {
+  const _HistoryItemTile({
+    required this.result,
+    required this.onDelete,
+  });
+
+  final QuizResultModel result;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final pct = result.scorePercentage.round();
+    final scoreColor = pct >= 80
+        ? colors.success
+        : (pct >= 50 ? colors.warning : colors.error);
+    final dateStr = DateFormat.yMMMd(context.locale.languageCode)
+        .add_jm()
+        .format(result.timestamp);
+
+    return AppCard(
+      padding: EdgeInsetsDirectional.symmetric(horizontal: 14.w, vertical: 12.h),
+      child: Row(
+        children: [
+          Container(
+            width: 48.r,
+            height: 48.r,
+            decoration: BoxDecoration(
+              color: scoreColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+            ),
+            child: Center(
+              child: Text(
+                '$pct%',
+                style: AppTextStyles.statNumber(
+                  context,
+                  size: 13.5,
+                  color: scoreColor,
                 ),
               ),
             ),
           ),
-        ),
+          AppSpacing.hMd,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(result.modeName, style: AppTextStyles.subtitle(context)),
+                AppSpacing.vXs,
+                Text(
+                  '${'history.score_value'.tr(args: ['${result.correctCount}', '${result.totalCards}'])} · $dateStr',
+                  style: AppTextStyles.caption(context),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDelete,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              CupertinoIcons.trash,
+              size: AppSizes.iconXs + 2,
+              color: colors.textMuted,
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _buildStatItem(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: AppStyles.font20BoldWhite.copyWith(
-            color: AppColors.primaryCyan,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        verticalSpacing(2),
-        Text(
-          label,
-          style: AppStyles.font12LavenderGray.copyWith(
-            color: AppColors.lavenderGray,
-          ),
-        ),
-      ],
     );
   }
 }

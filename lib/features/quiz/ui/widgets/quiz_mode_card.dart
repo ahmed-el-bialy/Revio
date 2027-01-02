@@ -1,72 +1,78 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
-import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
+import '../../../../core/widgets/app_card.dart';
 
 class QuizModeCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isSelected;
-  final VoidCallback onTap;
-
   const QuizModeCard({
     super.key,
-    required this.title,
-    required this.subtitle,
     required this.icon,
+    required this.title,
+    required this.description,
     required this.isSelected,
     required this.onTap,
   });
 
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool isSelected;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    final colors = context.colors;
+
+    return AppCard(
       onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(14.w),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryCyan.withValues(alpha: 0.15)
-              : AppColors.surfaceDark,
-          borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primaryCyan
-                : AppColors.white.withValues(alpha: 0.08),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
+      color: isSelected ? colors.accentSoft : colors.cardSurface,
+      borderColor: isSelected ? colors.accent : colors.hairline,
+      borderWidth: isSelected
+          ? AppSizes.selectedBorderWidth
+          : AppSizes.hairlineWidth,
+      padding: EdgeInsetsDirectional.all(14.w),
+      child: Row(
+        children: [
+          Container(
+            width: 40.r,
+            height: 40.r,
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? colors.accent.withValues(alpha: 0.16)
+                  : colors.elevatedSurface,
+              borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+            ),
+            child: Icon(
               icon,
-              color:
-                  isSelected ? AppColors.primaryCyan : AppColors.lavenderGray,
-              size: 22.sp,
+              size: AppSizes.iconMd,
+              color: isSelected ? colors.accent : colors.textSecondary,
             ),
-            verticalSpacing(10),
-            Text(
-              title,
-              style: AppStyles.font16WhiteSemiBold.copyWith(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                color: isSelected ? AppColors.white : AppColors.lavenderGray,
-              ),
+          ),
+          AppSpacing.hMd,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.subtitle(context)),
+                AppSpacing.vXs,
+                Text(description, style: AppTextStyles.caption(context)),
+              ],
             ),
-            verticalSpacing(2),
-            Text(
-              subtitle,
-              style: AppStyles.font12LavenderGrayFaded.copyWith(
-                fontSize: 11.sp,
-              ),
-            ),
-          ],
-        ),
+          ),
+          AppSpacing.hSm,
+          Icon(
+            isSelected
+                ? CupertinoIcons.checkmark_alt_circle_fill
+                : CupertinoIcons.circle,
+            size: AppSizes.iconSm,
+            color: isSelected ? colors.accent : colors.textMuted,
+          ),
+        ],
       ),
     );
   }

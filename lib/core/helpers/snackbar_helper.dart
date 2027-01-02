@@ -1,18 +1,21 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
-import 'spacing.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 
 class SnackBarHelper {
+  const SnackBarHelper._();
+
   static void showSuccess(BuildContext context, String message) {
     _show(
       context,
       message,
-      icon: Icons.check_circle_rounded,
-      backgroundColor: const Color(0xFF064E3B),
-      accentColor: AppColors.emeraldGold,
+      icon: CupertinoIcons.check_mark_circled_solid,
+      accentColor: context.colors.success,
     );
   }
 
@@ -20,9 +23,8 @@ class SnackBarHelper {
     _show(
       context,
       message,
-      icon: Icons.error_rounded,
-      backgroundColor: const Color(0xFF881337),
-      accentColor: const Color(0xFFFB7185),
+      icon: CupertinoIcons.exclamationmark_circle_fill,
+      accentColor: context.colors.error,
     );
   }
 
@@ -30,9 +32,8 @@ class SnackBarHelper {
     _show(
       context,
       message,
-      icon: Icons.info_rounded,
-      backgroundColor: const Color(0xFF1E293B),
-      accentColor: AppColors.primaryTeal,
+      icon: CupertinoIcons.info_circle_fill,
+      accentColor: context.colors.accent,
     );
   }
 
@@ -40,33 +41,31 @@ class SnackBarHelper {
     BuildContext context,
     String message, {
     required IconData icon,
-    required Color backgroundColor,
     required Color accentColor,
   }) {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
+    final colors = context.colors;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(icon, color: accentColor, size: 20.sp),
-            horizontalSpacing(12),
+            Icon(icon, color: accentColor, size: AppSizes.iconSm),
+            AppSpacing.hMd,
             Expanded(
               child: Text(
                 message,
-                style: AppStyles.font14WhiteSemiBold,
+                style: AppTextStyles.body(context, weight: FontWeight.w500),
               ),
             ),
           ],
         ),
-        backgroundColor: backgroundColor,
+        backgroundColor: colors.elevatedSurface,
         behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.all(16.w),
+        margin: EdgeInsetsDirectional.fromSTEB(16.w, 0, 16.w, 16.h),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-          side: BorderSide(
-            color: accentColor.withValues(alpha: 0.4),
-            width: 1.0,
-          ),
+          borderRadius: BorderRadius.circular(AppSizes.radiusMd),
+          side: BorderSide(color: colors.hairline),
         ),
         duration: const Duration(seconds: 2),
       ),

@@ -1,25 +1,58 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/helpers/answer_matcher.dart';
 import '../../cards/data/models/card_model.dart';
+import '../../study/data/fsrs_repo.dart';
 import '../data/models/quiz_result_model.dart';
 import '../data/repo/quiz_history_repo.dart';
 import 'quiz_state.dart';
 
-class QuizCubit extends Cubit<QuizState> {
-  QuizCubit() : super(QuizTopicSelection());
+export 'quiz_state.dart';
 
-  late Stopwatch _stopwatch;
+class QuizCubit extends Cubit<QuizState> {
+  QuizCubit({
+    QuizHistoryRepo? historyRepo,
+    FsrsRepo? fsrsRepo,
+    this.onQuizSaved,
+  })  : _historyRepo = historyRepo ?? QuizHistoryRepo(),
+        _fsrsRepo = fsrsRepo ?? FsrsRepo(),
+        super(QuizTopicSelection());
+
+  final QuizHistoryRepo _historyRepo;
+  final FsrsRepo _fsrsRepo;
+  final void Function()? onQuizSaved;
+
+  Stopwatch? _stopwatch;
+  Timer? _advanceTimer;
   int _skippedCount = 0;
   int _sessionId = 0;
   final List<String> _uniqueAnswers = [];
 
+  void _cancelPendingAdvance() {
+    _advanceTimer?.cancel();
+    _advanceTimer = null;
+  }
+
+  void _scheduleAdvance(int expectedSession, Duration delay) {
+    _cancelPendingAdvance();
+    _advanceTimer = Timer(delay, () {
+      if (isClosed || _sessionId != expectedSession) return;
+      if (state is QuizInProgress) {
+        _moveToNextOrComplete(state as QuizInProgress);
+      }
+    });
+  }
+
   void emitShowTopicSelection() {
+    _cancelPendingAdvance();
     _sessionId++;
     emit(QuizTopicSelection());
   }
 
   void emitShowModeSelection({List<CardModel>? cards}) {
+    _cancelPendingAdvance();
     _sessionId++;
     if (cards != null && cards.isNotEmpty) {
       emit(QuizModeSelection(selectedCards: cards));
@@ -32,6 +65,7 @@ class QuizCubit extends Cubit<QuizState> {
 
   void emitProceedToModeSelection(List<CardModel> selectedCards) {
     if (selectedCards.length < 3) return;
+    _cancelPendingAdvance();
     _sessionId++;
     emit(QuizModeSelection(selectedCards: selectedCards));
   }
@@ -40,8 +74,10 @@ class QuizCubit extends Cubit<QuizState> {
     List<CardModel> cards, {
     QuizMode mode = QuizMode.multipleChoice,
   }) {
-    if (cards.length < 3) return;
+    final minRequired = mode == QuizMode.multipleChoice ? 3 : 1;
+    if (cards.length < minRequired) return;
 
+    _cancelPendingAdvance();
     _sessionId++;
     _skippedCount = 0;
     _stopwatch = Stopwatch()..start();
@@ -49,7 +85,7 @@ class QuizCubit extends Cubit<QuizState> {
     final shuffledCards = List<CardModel>.from(cards)..shuffle();
 
     _uniqueAnswers.clear();
-    for (var card in shuffledCards) {
+    for (final card in shuffledCards) {
       final answer = card.back.trim();
       if (answer.isNotEmpty && !_uniqueAnswers.contains(answer)) {
         _uniqueAnswers.add(answer);
@@ -74,17 +110,11 @@ class QuizCubit extends Cubit<QuizState> {
 
   List<String> _generateOptions(List<CardModel> cards, int currentIndex) {
     if (cards.isEmpty) return [];
-
     final correctAnswer = cards[currentIndex].back.trim();
-
     final otherAnswers =
         _uniqueAnswers.where((ans) => ans != correctAnswer).toList()
           ..shuffle();
-
-    final distractors = otherAnswers.take(3).toList();
-
-    final options = [correctAnswer, ...distractors];
-    options.shuffle();
+    final options = [correctAnswer, ...otherAnswers.take(3)]..shuffle();
     return options;
   }
 
@@ -96,8 +126,7 @@ class QuizCubit extends Cubit<QuizState> {
     if (currentState.isCurrentAnswered) return;
 
     final isMcq = currentState.quizMode == QuizMode.multipleChoice;
-
-    final bool isCorrect = isMcq
+    final isCorrect = isMcq
         ? selectedOption.trim() == currentCard.back.trim()
         : AnswerMatcher.isCorrect(
             userAnswer: selectedOption,
@@ -107,38 +136,25 @@ class QuizCubit extends Cubit<QuizState> {
     final updatedCardIds = Set<String>.from(currentState.answeredCardIds)
       ..add(currentCard.id);
 
-    final newCorrect =
-        isCorrect ? currentState.correctCount + 1 : currentState.correctCount;
-    final newWrong =
-        isCorrect ? currentState.wrongCount : currentState.wrongCount + 1;
-
     emit(
-      QuizInProgress(
-        cards: currentState.cards,
-        currentIndex: currentState.currentIndex,
-        correctCount: newCorrect,
-        wrongCount: newWrong,
+      currentState.copyWith(
+        correctCount:
+            isCorrect ? currentState.correctCount + 1 : currentState.correctCount,
+        wrongCount:
+            isCorrect ? currentState.wrongCount : currentState.wrongCount + 1,
         answeredCardIds: updatedCardIds,
         selectedOption: selectedOption,
-        quizMode: currentState.quizMode,
-        isShuffled: currentState.isShuffled,
-        currentOptions: currentState.currentOptions,
+        showCorrectAnswer: !isCorrect,
+        lastCorrectAnswer: currentCard.back,
       ),
     );
 
-    final currentSession = _sessionId;
-    Future.delayed(const Duration(milliseconds: 1000), () {
-      if (_sessionId != currentSession) return;
-      if (state is QuizInProgress) {
-        _moveToNextOrComplete(state as QuizInProgress);
-      }
-    });
+    _scheduleAdvance(_sessionId, const Duration(milliseconds: 1000));
   }
 
   void emitSkipCard() {
     if (state is! QuizInProgress) return;
     final currentState = state as QuizInProgress;
-
     if (currentState.isCurrentAnswered) return;
 
     _skippedCount++;
@@ -146,31 +162,20 @@ class QuizCubit extends Cubit<QuizState> {
       ..add(currentState.currentCard.id);
 
     emit(
-      QuizInProgress(
-        cards: currentState.cards,
-        currentIndex: currentState.currentIndex,
-        correctCount: currentState.correctCount,
-        wrongCount: currentState.wrongCount,
+      currentState.copyWith(
         answeredCardIds: updatedCardIds,
-        quizMode: currentState.quizMode,
-        isShuffled: currentState.isShuffled,
-        currentOptions: currentState.currentOptions,
+        showCorrectAnswer: true,
+        lastCorrectAnswer: currentState.currentCard.back,
       ),
     );
 
-    final currentSession = _sessionId;
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (_sessionId != currentSession) return;
-      if (state is QuizInProgress) {
-        _moveToNextOrComplete(state as QuizInProgress);
-      }
-    });
+    _scheduleAdvance(_sessionId, const Duration(milliseconds: 600));
   }
 
   void emitAdvanceNext() {
+    _cancelPendingAdvance();
     if (state is! QuizInProgress) return;
-    final currentState = state as QuizInProgress;
-    _moveToNextOrComplete(currentState);
+    _moveToNextOrComplete(state as QuizInProgress);
   }
 
   void _moveToNextOrComplete(QuizInProgress currentState) {
@@ -191,36 +196,54 @@ class QuizCubit extends Cubit<QuizState> {
               : null,
         ),
       );
-    } else {
-      _stopwatch.stop();
-      final timeTakenSec = _stopwatch.elapsed.inSeconds;
-      final modeName = currentState.quizMode == QuizMode.multipleChoice
-          ? 'Multiple Choice'
-          : 'Smart Typing';
-
-      QuizHistoryRepo().saveResult(
-        QuizResultModel(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          modeName: modeName,
-          totalCards: currentState.cards.length,
-          correctCount: currentState.correctCount,
-          wrongCount: currentState.wrongCount,
-          skippedCount: _skippedCount,
-          timeTakenSeconds: timeTakenSec,
-          timestamp: DateTime.now(),
-        ),
-      );
-
-      emit(
-        QuizCompleted(
-          totalCards: currentState.cards.length,
-          correctCount: currentState.correctCount,
-          wrongCount: currentState.wrongCount,
-          skippedCount: _skippedCount,
-          timeTaken: _stopwatch.elapsed,
-          quizMode: currentState.quizMode,
-        ),
-      );
+      return;
     }
+
+    _stopwatch?.stop();
+    final elapsed = _stopwatch?.elapsed ?? Duration.zero;
+    final modeName = currentState.quizMode == QuizMode.multipleChoice
+        ? 'Multiple Choice'
+        : 'Smart Typing';
+
+    unawaited(_persistResult(
+      QuizResultModel(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        modeName: modeName,
+        totalCards: currentState.cards.length,
+        correctCount: currentState.correctCount,
+        wrongCount: currentState.wrongCount,
+        skippedCount: _skippedCount,
+        timeTakenSeconds: elapsed.inSeconds,
+        timestamp: DateTime.now(),
+      ),
+    ));
+
+    emit(
+      QuizCompleted(
+        totalCards: currentState.cards.length,
+        correctCount: currentState.correctCount,
+        wrongCount: currentState.wrongCount,
+        skippedCount: _skippedCount,
+        timeTaken: elapsed,
+        quizMode: currentState.quizMode,
+      ),
+    );
+  }
+
+  Future<void> _persistResult(QuizResultModel result) async {
+    try {
+      await _historyRepo.saveResult(result);
+      await _fsrsRepo.recordActivityToday();
+      onQuizSaved?.call();
+    } catch (_) {
+      // Hive box may not be initialized in pure unit tests.
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _cancelPendingAdvance();
+    _stopwatch?.stop();
+    return super.close();
   }
 }

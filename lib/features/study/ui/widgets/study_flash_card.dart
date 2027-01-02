@@ -1,224 +1,212 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flip_card/flip_card.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flip_card_plus/flip_card_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
+import '../../../../core/helpers/topic_localizer.dart';
 import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
-import '../../../../core/widgets/app_card.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
 import '../../../cards/data/models/card_model.dart';
 
 class StudyFlashCard extends StatelessWidget {
-  final CardModel card;
-  final GlobalKey<FlipCardState> flipKey;
-
   const StudyFlashCard({
     super.key,
     required this.card,
-    required this.flipKey,
+    required this.controller,
+    required this.showHint,
+    required this.isDue,
+    required this.onToggleHint,
+    required this.onToggleFavorite,
+    required this.onFlipDone,
   });
 
-  bool _isArabic(String text) => RegExp(r'[\u0600-\u06FF]').hasMatch(text);
+  final CardModel card;
+  final FlipCardPlusController controller;
+  final bool showHint;
+  final bool isDue;
+  final VoidCallback onToggleHint;
+  final VoidCallback onToggleFavorite;
+  final ValueChanged<bool> onFlipDone;
 
   @override
   Widget build(BuildContext context) {
-    final cardWidth = MediaQuery.of(context).size.width - 40.w;
-    final isFrontArabic = _isArabic(card.front);
-    final isBackArabic = _isArabic(card.back);
-    final hasHint = card.hint != null && card.hint!.trim().isNotEmpty;
-    final hintText = card.hint ?? '';
-    final isHintArabic = hasHint && _isArabic(hintText);
+    final radius = BorderRadius.circular(AppSizes.radiusXl);
 
-    return FlipCard(
-      key: flipKey,
-      direction: FlipDirection.HORIZONTAL,
-      speed: 350,
-      front: _CardFace(
-        width: cardWidth,
-        label: 'QUESTION',
-        labelColor: AppColors.primaryCyan,
-        content: card.front,
-        isArabic: isFrontArabic,
-        footer: hasHint
-            ? Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryCyan.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(
-                    color: AppColors.primaryCyan.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          CupertinoIcons.lightbulb_fill,
-                          color: AppColors.primaryCyan,
-                          size: 14.sp,
-                        ),
-                        horizontalSpacing(6),
-                        Text(
-                          'Hint',
-                          style: AppStyles.font12LavenderGrayFaded.copyWith(
-                            color: AppColors.primaryCyan,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 11.sp,
-                          ),
-                        ),
-                      ],
-                    ),
-                    verticalSpacing(4),
-                    Directionality(
-                      textDirection:
-                          isHintArabic ? TextDirection.rtl : TextDirection.ltr,
-                      child: Text(
-                        hintText,
-                        style: AppStyles.font12LavenderGrayFaded.copyWith(
-                          color: AppColors.white.withValues(alpha: 0.90),
-                          fontStyle: FontStyle.italic,
-                          fontSize: 12.sp,
-                          height: 1.4,
-                        ),
-                        textAlign:
-                            isHintArabic ? TextAlign.right : TextAlign.center,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            : null,
+    return FlipCardPlus(
+      key: ValueKey(card.id),
+      controller: controller,
+      fill: Fill.back,
+      direction: Axis.horizontal,
+      initialSide: CardSide.front,
+      rtlAware: true,
+      useRepaintBoundary: true,
+      borderRadius: radius,
+      clipBehavior: Clip.antiAlias,
+      duration: const Duration(milliseconds: 360),
+      onFlipDone: (side) => onFlipDone(side == CardSide.back),
+      front: _CardFaceView(
+        card: card,
+        sideLabel: 'study.front'.tr(),
+        text: card.front,
+        isDue: isDue,
+        isBack: false,
+        showHint: showHint,
+        onToggleHint: onToggleHint,
+        onToggleFavorite: onToggleFavorite,
       ),
-      back: _CardFace(
-        width: cardWidth,
-        label: 'ANSWER',
-        labelColor: AppColors.emeraldGold,
-        content: card.back,
-        isArabic: isBackArabic,
-        isFront: false,
+      back: _CardFaceView(
+        card: card,
+        sideLabel: 'study.back'.tr(),
+        text: card.back,
+        isDue: isDue,
+        isBack: true,
+        showHint: false,
+        onToggleHint: onToggleHint,
+        onToggleFavorite: onToggleFavorite,
       ),
     );
   }
 }
 
-class _CardFace extends StatelessWidget {
-  final double width;
-  final String label;
-  final Color labelColor;
-  final String content;
-  final bool isArabic;
-  final bool isFront;
-  final Widget? footer;
-  final String? topBadge;
+class _CardFaceView extends StatelessWidget {
+  const _CardFaceView({
+    required this.card,
+    required this.sideLabel,
+    required this.text,
+    required this.isDue,
+    required this.isBack,
+    required this.showHint,
+    required this.onToggleHint,
+    required this.onToggleFavorite,
+  });
 
-  const _CardFace({
-    required this.width,
-    required this.label,
-    required this.labelColor,
-    required this.content,
-    required this.isArabic,
-    this.isFront = true,
-    this.footer,
-  }) : topBadge = null;
+  final CardModel card;
+  final String sideLabel;
+  final String text;
+  final bool isDue;
+  final bool isBack;
+  final bool showHint;
+  final VoidCallback onToggleHint;
+  final VoidCallback onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      borderRadius: 24,
-      borderColor: labelColor.withValues(alpha: 0.3),
-      padding: EdgeInsets.all(24.w),
-      child: SizedBox(
-        width: width,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (topBadge != null)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 9.w,
-                      vertical: 3.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: labelColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                    child: Text(
-                      topBadge!,
-                      style: AppStyles.font11GrayRegular.copyWith(
-                        color: labelColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 3.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: labelColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Text(
-                    label,
-                    style: AppStyles.font11GrayRegular.copyWith(
-                      color: labelColor,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
+    final colors = context.colors;
+    final hasHint = (card.hint ?? '').trim().isNotEmpty;
+    final isFav = card.isFavorite ?? false;
+    final dotColor = AppColors.dotForCategory(card.category, colors.accent);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsetsDirectional.all(20.w),
+      decoration: BoxDecoration(
+        color: isBack ? colors.elevatedSurface : colors.cardSurface,
+        borderRadius: BorderRadius.circular(AppSizes.radiusXl),
+        border: Border.all(
+          color: isBack ? colors.accent.withValues(alpha: 0.35) : colors.hairline,
+          width: AppSizes.hairlineWidth,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: AppSizes.categoryDot,
+                height: AppSizes.categoryDot,
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              ),
+              AppSpacing.hSm,
+              Flexible(
+                child: Text(
+                  localizeTopic(card.category),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption(context, color: colors.textSecondary),
                 ),
-              ],
-            ),
-            verticalSpacing(24),
-            Expanded(
-              child: Center(
-                child: Directionality(
-                  textDirection:
-                      isArabic ? TextDirection.rtl : TextDirection.ltr,
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Text(
-                      content,
-                      textAlign:
-                          isArabic ? TextAlign.right : TextAlign.center,
-                      style: AppStyles.font18WhiteBold.copyWith(
-                        fontSize: 20.sp,
-                        fontWeight:
-                            isFront ? FontWeight.w700 : FontWeight.w600,
-                        color: isFront ? AppColors.white : AppColors.iceBlue,
-                        height: 1.5,
-                      ),
-                    ),
+              ),
+              const Spacer(),
+              Container(
+                padding: EdgeInsetsDirectional.symmetric(horizontal: 8.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: isBack ? colors.accentSoft : colors.scaffoldBg,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+                ),
+                child: Text(
+                  sideLabel,
+                  style: AppTextStyles.caption(
+                    context,
+                    color: isBack ? colors.accent : colors.textMuted,
                   ),
                 ),
               ),
-            ),
-            if (footer != null) ...[
-              verticalSpacing(16),
-              footer!,
+              AppSpacing.hXs,
+              IconButton(
+                onPressed: onToggleFavorite,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                  size: AppSizes.iconSm,
+                  color: isFav ? colors.accent : colors.textMuted,
+                ),
+              ),
             ],
-            verticalSpacing(12),
-            Text(
-              isFront ? 'Tap to reveal answer' : 'Tap to see question',
-              style: AppStyles.font12LavenderGrayFaded.copyWith(
-                color: AppColors.lavenderGray.withValues(alpha: 0.5),
+          ),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.cardBody(
+                    context,
+                    size: isBack ? 19 : 22,
+                  ),
+                ),
               ),
+            ),
+          ),
+          if (!isBack && hasHint) ...[
+            if (showHint)
+              Container(
+                padding: EdgeInsetsDirectional.symmetric(horizontal: 12.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: colors.accentSoft,
+                  borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+                ),
+                child: Text(
+                  card.hint!.trim(),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.secondary(context, color: colors.textPrimary),
+                ),
+              )
+            else
+              Center(
+                child: TextButton.icon(
+                  onPressed: onToggleHint,
+                  icon: Icon(CupertinoIcons.lightbulb, size: AppSizes.iconXs),
+                  label: Text('study.show_hint'.tr()),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.textSecondary,
+                  ),
+                ),
+              ),
+          ],
+          if (!isBack) ...[
+            AppSpacing.vSm,
+            Text(
+              'study.tap_to_flip'.tr(),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.caption(context),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

@@ -1,7 +1,7 @@
-import 'package:flip_card/flip_card.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flip_card_plus/flip_card_plus.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/card_model.dart';
 import 'card_face.dart';
@@ -10,7 +10,7 @@ class FlashCard extends StatelessWidget {
   final CardModel cardModel;
   final bool isInQuiz;
   final bool showHint;
-  final GlobalKey<FlipCardState>? flipKey;
+  final FlipCardPlusController? flipController;
   final double? cardHeight;
 
   const FlashCard({
@@ -18,20 +18,26 @@ class FlashCard extends StatelessWidget {
     required this.cardModel,
     required this.isInQuiz,
     this.showHint = false,
-    this.flipKey,
+    this.flipController,
     this.cardHeight,
   });
 
   @override
   Widget build(BuildContext context) {
     final double resolvedHeight = cardHeight ?? 220.h;
+    final controller = flipController ?? FlipCardPlusController();
 
-    return FlipCard(
-      key: flipKey ?? ValueKey('flashcard_${cardModel.id}'),
-      direction: FlipDirection.HORIZONTAL,
-      side: CardSide.FRONT,
-      speed: 400,
-      flipOnTouch: !isInQuiz,
+    return FlipCardPlus(
+      key: ValueKey('flashcard_${cardModel.id}'),
+      controller: controller,
+      fill: Fill.back,
+      direction: Axis.horizontal,
+      initialSide: CardSide.front,
+      rtlAware: true,
+      useRepaintBoundary: true,
+      borderRadius: BorderRadius.circular(22.r),
+      clipBehavior: Clip.antiAlias,
+      duration: const Duration(milliseconds: 360),
       front: CardFace(
         cardHeight: resolvedHeight,
         cardModel: cardModel,

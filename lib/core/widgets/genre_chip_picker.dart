@@ -1,192 +1,164 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:material_ui/material_ui.dart';
+
 import '../helpers/category_manager.dart';
-import '../helpers/spacing.dart';
+import '../helpers/topic_localizer.dart';
 import '../theming/app_colors.dart';
-import '../theming/app_styles.dart';
+import '../theming/app_sizes.dart';
+import '../theming/app_spacing.dart';
+import '../theming/app_text_styles.dart';
+import '../theming/app_theme_extension.dart';
 import 'add_genre_dialog.dart';
 import 'press_scale_widget.dart';
 
+/// Compact horizontal topic selector with small dot indicators and inline "+".
 class GenreChipPicker extends StatefulWidget {
-  final String selectedCategory;
-  final ValueChanged<String> onCategorySelected;
-  final bool includeAllOption;
-  final List<String>? customCategories;
-  final double horizontalPadding;
-
   const GenreChipPicker({
     super.key,
     required this.selectedCategory,
-    required this.onCategorySelected,
-    this.includeAllOption = false,
-    this.customCategories,
-    this.horizontalPadding = 20,
+    required this.onSelected,
+    this.extraCategories = const [],
+    this.allowAdd = true,
   });
+
+  final String selectedCategory;
+  final ValueChanged<String> onSelected;
+  final List<String> extraCategories;
+  final bool allowAdd;
 
   @override
   State<GenreChipPicker> createState() => _GenreChipPickerState();
 }
 
 class _GenreChipPickerState extends State<GenreChipPicker> {
-  late List<String> _categoriesList;
-
-  @override
-  void initState() {
-    super.initState();
-    _initCategories();
-  }
-
-  @override
-  void didUpdateWidget(covariant GenreChipPicker oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _initCategories();
-  }
-
-  void _initCategories() {
-    final activeCore = CategoryManager.getActiveCoreCategories();
+  List<String> _buildList() {
+    final core = CategoryManager.getActiveCoreCategories();
     final custom = CategoryManager.getCustomCategories();
-
-    final set = <String>{
-      ...activeCore,
+    return {
+      ...core,
       ...custom,
-    };
-    if (widget.customCategories != null) {
-      set.addAll(widget.customCategories!);
-    }
-    if (widget.selectedCategory.isNotEmpty &&
-        widget.selectedCategory != 'All' &&
-        !set.contains(widget.selectedCategory)) {
-      set.add(widget.selectedCategory);
-    }
-    _categoriesList = set.toList();
+      ...widget.extraCategories.where((c) => c.trim().isNotEmpty && c != 'All'),
+    }.toList();
   }
 
-  void _openAddCategoryDialog() {
-    AddGenreDialog.show(
+  Future<void> _onAddPressed(List<String> existing) async {
+    final added = await showAddGenreDialog(
       context,
-      onGenreAdded: () {
-        if (mounted) {
-          setState(() {
-            _initCategories();
-          });
-        }
-      },
+      existingCategories: existing,
     );
+    if (added == null || !mounted) return;
+    final ok = await CategoryManager.addCustomCategory(added);
+    if (ok && mounted) {
+      setState(() {});
+      widget.onSelected(added);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final displayCategories = widget.includeAllOption
-        ? ['All', ..._categoriesList]
-        : _categoriesList;
+    final colors = context.colors;
+    final categories = _buildList();
 
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox(
-        height: 38.h,
-        child: ListView.separated(
-          padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding.w),
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          itemCount: displayCategories.length + 1,
-          separatorBuilder: (context, _) => horizontalSpacing(8),
-          itemBuilder: (context, index) {
-            if (index == displayCategories.length) {
-              return PressScale(
-                onTap: _openAddCategoryDialog,
-                scaleDown: 0.93,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding:
-                  EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryTeal.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(
-                      color: AppColors.primaryTeal.withValues(alpha: 0.4),
-                      width: 1.0,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(CupertinoIcons.add,
-                          color: AppColors.primaryTeal, size: 13.sp),
-                      horizontalSpacing(4),
-                      Text(
-                        "Add",
-                        style: AppStyles.font13GrayMedium.copyWith(
-                          color: AppColors.primaryTeal,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12.sp,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-
-            final cat = displayCategories[index];
-            final isSelected = cat == widget.selectedCategory;
-            final catColor = cat == 'All'
-                ? AppColors.primaryTeal
-                : (AppColors.categoryColors[cat] ?? AppColors.primaryTeal);
-
-            return PressScale(
-              onTap: () => widget.onCategorySelected(cat),
-              scaleDown: 0.94,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                padding:
-                EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? catColor.withValues(alpha: 0.28)
-                      : catColor.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(
-                    color: isSelected
-                        ? catColor
-                        : catColor.withValues(alpha: 0.22),
-                    width: isSelected ? 1.5 : 1.0,
-                  ),
-                  boxShadow: isSelected
-                      ? [
-                    BoxShadow(
-                      color: catColor.withValues(alpha: 0.25),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                      : [],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 6.w,
-                      height: 6.h,
-                      decoration: BoxDecoration(
-                        color: catColor,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    horizontalSpacing(6),
-                    Text(
-                      cat,
-                      style: AppStyles.font13GrayMedium.copyWith(
-                        color: isSelected ? AppColors.white : catColor,
-                        fontWeight:
-                        isSelected ? FontWeight.w800 : FontWeight.w600,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
+    return Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: [
+        for (final cat in categories)
+          _TopicChip(
+            label: localizeTopic(cat),
+            dotColor: AppColors.dotForCategory(cat, colors.accent),
+            isSelected: widget.selectedCategory == cat,
+            onTap: () => widget.onSelected(cat),
+          ),
+        if (widget.allowAdd)
+          PressScaleWidget(
+            onTap: () => _onAddPressed(categories),
+            child: Container(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: 12.w,
+                vertical: 8.h,
               ),
-            );
-          },
+              decoration: BoxDecoration(
+                color: colors.elevatedSurface,
+                borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+                border: Border.all(color: colors.hairline),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    CupertinoIcons.add,
+                    size: AppSizes.iconXs,
+                    color: colors.accent,
+                  ),
+                  AppSpacing.hXs,
+                  Text(
+                    'topics.add_topic'.tr(),
+                    style: AppTextStyles.label(context, color: colors.accent),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TopicChip extends StatelessWidget {
+  const _TopicChip({
+    required this.label,
+    required this.dotColor,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color dotColor;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return PressScaleWidget(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: EdgeInsetsDirectional.symmetric(horizontal: 12.w, vertical: 8.h),
+        decoration: BoxDecoration(
+          color: isSelected ? colors.accentSoft : colors.elevatedSurface,
+          borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+          border: Border.all(
+            color: isSelected ? colors.accent : colors.hairline,
+            width: isSelected
+                ? AppSizes.selectedBorderWidth
+                : AppSizes.hairlineWidth,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: AppSizes.categoryDot,
+              height: AppSizes.categoryDot,
+              decoration: BoxDecoration(
+                color: dotColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            AppSpacing.hSm,
+            Text(
+              label,
+              style: AppTextStyles.label(
+                context,
+                color: isSelected ? colors.textPrimary : colors.textSecondary,
+              ),
+            ),
+          ],
         ),
       ),
     );

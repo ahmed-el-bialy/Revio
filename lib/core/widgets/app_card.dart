@@ -1,68 +1,59 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../theming/app_colors.dart';
+
+import '../theming/app_sizes.dart';
+import '../theming/app_theme_extension.dart';
 import 'press_scale_widget.dart';
 
-/// A modern, eye-friendly, solid surface card replacing glassmorphism.
-/// Features a matte dark background, crisp subtle border, and optional tap action.
+/// Quiet hairline-bordered surface container used across both Dark and Light modes.
 class AppCard extends StatelessWidget {
-  final Widget child;
-  final double? width;
-  final double? height;
-  final EdgeInsetsGeometry? padding;
-  final EdgeInsetsGeometry? margin;
-  final double borderRadius;
-  final Color? backgroundColor;
-  final Color? borderColor;
-  final VoidCallback? onTap;
-
   const AppCard({
     super.key,
     required this.child,
-    this.width,
-    this.height,
-    this.padding,
-    this.margin,
-    this.borderRadius = 20,
-    this.backgroundColor,
-    this.borderColor,
     this.onTap,
+    this.onLongPress,
+    this.padding,
+    this.color,
+    this.borderColor,
+    this.borderRadius,
+    this.borderWidth = AppSizes.hairlineWidth,
   });
+
+  final Widget child;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+  final EdgeInsetsGeometry? padding;
+  final Color? color;
+  final Color? borderColor;
+  final double? borderRadius;
+  final double borderWidth;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(borderRadius.r);
+    final colors = context.colors;
+    final radius = borderRadius ?? AppSizes.radiusLg;
 
-    final cardWidget = Container(
-      width: width,
-      height: height,
-      margin: margin,
-      padding: padding ?? EdgeInsets.all(18.w),
+    final surface = Container(
+      padding: padding ?? EdgeInsetsDirectional.all(AppSizes.cardPadding),
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.cardSurface,
-        borderRadius: radius,
+        color: color ?? colors.cardSurface,
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: borderColor ?? AppColors.white.withValues(alpha: 0.08),
-          width: 1.0,
+          color: borderColor ?? colors.hairline,
+          width: borderWidth,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: child,
     );
 
-    if (onTap != null) {
-      return PressScale(
-        onTap: onTap,
-        child: cardWidget,
-      );
+    if (onTap == null && onLongPress == null) {
+      return surface;
     }
 
-    return cardWidget;
+    return PressScaleWidget(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      borderRadius: BorderRadius.circular(radius),
+      child: surface,
+    );
   }
 }

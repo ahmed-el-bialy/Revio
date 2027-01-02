@@ -2,176 +2,107 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/helpers/spacing.dart';
+import '../../../../core/helpers/topic_localizer.dart';
 import '../../../../core/theming/app_colors.dart';
-import '../../../../core/theming/app_styles.dart';
+import '../../../../core/theming/app_sizes.dart';
+import '../../../../core/theming/app_spacing.dart';
+import '../../../../core/theming/app_text_styles.dart';
+import '../../../../core/theming/app_theme_extension.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../cards/data/models/card_model.dart';
-import '../../../cards/data/repo/cards_repo.dart';
 
 class LibraryCardTile extends StatelessWidget {
-  final CardModel cardModel;
-  final VoidCallback onTap;
-
   const LibraryCardTile({
     super.key,
-    required this.cardModel,
+    required this.card,
     required this.onTap,
+    required this.onToggleFavorite,
+    required this.onDelete,
   });
 
-  bool _isArabic(String text) {
-    return RegExp(r'[\u0600-\u06FF]').hasMatch(text);
-  }
+  final CardModel card;
+  final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final hasHint =
-        cardModel.hint != null && cardModel.hint!.trim().isNotEmpty;
-    final isFrontArabic = _isArabic(cardModel.front);
-    final isBackArabic = _isArabic(cardModel.back);
+    final colors = context.colors;
+    final isFav = card.isFavorite ?? false;
+    final dotColor = AppColors.dotForCategory(card.category, colors.accent);
 
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 5.h),
-      child: AppCard(
-        borderRadius: 16,
-        borderColor: AppColors.white.withValues(alpha: 0.08),
-        padding: EdgeInsets.all(14.w),
-        onTap: onTap,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => CardsRepo().toggleFavorite(cardModel.id),
-              child: Container(
-                padding: EdgeInsets.all(10.w),
-                decoration: BoxDecoration(
-                  color: (cardModel.isFavorite ?? false)
-                      ? AppColors.primaryCyan.withValues(alpha: 0.15)
-                      : AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(
-                    color: (cardModel.isFavorite ?? false)
-                        ? AppColors.primaryCyan.withValues(alpha: 0.4)
-                        : Colors.transparent,
+    return AppCard(
+      onTap: onTap,
+      padding: EdgeInsetsDirectional.fromSTEB(14.w, 12.h, 8.w, 12.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: AppSizes.categoryDot,
+                height: AppSizes.categoryDot,
+                decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+              ),
+              AppSpacing.hSm,
+              Expanded(
+                child: Text(
+                  localizeTopic(card.category),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption(
+                    context,
+                    color: colors.textSecondary,
                   ),
                 ),
-                child: Icon(
-                  (cardModel.isFavorite ?? false)
-                      ? CupertinoIcons.heart_fill
-                      : CupertinoIcons.heart,
-                  color: (cardModel.isFavorite ?? false)
-                      ? AppColors.primaryCyan
-                      : AppColors.lavenderGray,
-                  size: 16.sp,
+              ),
+              IconButton(
+                onPressed: onToggleFavorite,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(),
+                padding: EdgeInsets.all(6.r),
+                icon: Icon(
+                  isFav ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+                  size: AppSizes.iconSm,
+                  color: isFav ? colors.accent : colors.textMuted,
                 ),
               ),
-            ),
-            horizontalSpacing(12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8.w,
-                          vertical: 2.5.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryCyan.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6.r),
-                        ),
-                        child: Text(
-                          cardModel.category ?? "General",
-                          style: AppStyles.font11GrayRegular.copyWith(
-                            color: AppColors.primaryCyan,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      if (hasHint) ...[
-                        horizontalSpacing(6),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 6.w,
-                            vertical: 2.5.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.indigoAccent.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6.r),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                CupertinoIcons.lightbulb_fill,
-                                color: AppColors.indigoAccent,
-                                size: 9.sp,
-                              ),
-                              horizontalSpacing(3),
-                              Text(
-                                "Hint",
-                                style: AppStyles.font11GrayRegular.copyWith(
-                                  color: AppColors.indigoAccent,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 9.sp,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  verticalSpacing(6),
-                  Directionality(
-                    textDirection: isFrontArabic
-                        ? TextDirection.rtl
-                        : TextDirection.ltr,
-                    child: Text(
-                      cardModel.front,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: isFrontArabic
-                          ? TextAlign.right
-                          : TextAlign.left,
-                      style: AppStyles.font16WhiteSemiBold.copyWith(
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  verticalSpacing(2),
-                  Directionality(
-                    textDirection: isBackArabic
-                        ? TextDirection.rtl
-                        : TextDirection.ltr,
-                    child: Text(
-                      cardModel.back,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: isBackArabic
-                          ? TextAlign.right
-                          : TextAlign.left,
-                      style: AppStyles.font13GrayMedium.copyWith(
-                        color: AppColors.lavenderGray,
-                        fontSize: 12.5.sp,
-                      ),
-                    ),
-                  ),
-                ],
+              IconButton(
+                onPressed: onDelete,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(),
+                padding: EdgeInsets.all(6.r),
+                icon: Icon(
+                  CupertinoIcons.trash,
+                  size: AppSizes.iconXs + 2,
+                  color: colors.textMuted,
+                ),
               ),
+            ],
+          ),
+          AppSpacing.vXs,
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: 6.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  card.front,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.subtitle(context),
+                ),
+                AppSpacing.vXs,
+                Text(
+                  card.back,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.secondary(context),
+                ),
+              ],
             ),
-            horizontalSpacing(6),
-            Icon(
-              CupertinoIcons.chevron_right,
-              color: AppColors.lavenderGray.withValues(alpha: 0.4),
-              size: 15.sp,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

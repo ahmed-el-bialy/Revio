@@ -1,274 +1,219 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/helpers/category_filter_helper.dart';
 import '../../../core/helpers/snackbar_helper.dart';
-import '../../../core/helpers/spacing.dart';
-import '../../../core/theming/app_colors.dart';
-import '../../../core/theming/app_styles.dart';
+import '../../../core/routing/route_names.dart';
+import '../../../core/theming/app_sizes.dart';
+import '../../../core/theming/app_spacing.dart';
+import '../../../core/theming/app_text_styles.dart';
+import '../../../core/theming/app_theme_extension.dart';
 import '../../../core/widgets/active_filter_banner.dart';
-import '../../../core/widgets/app_background_glow.dart';
-import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/app_buttons.dart';
+import '../../../core/widgets/app_confirm_dialog.dart';
+import '../../../core/widgets/app_shell_scaffold.dart';
 import '../../cards/data/models/card_model.dart';
+import '../../cards/data/repo/cards_repo.dart';
 import '../../cards/logic/get_all_cards_cubit.dart';
 import '../../cards/logic/get_all_cards_state.dart';
-import '../logic/delete_card/delete_card_cubit.dart';
-import '../logic/delete_card/delete_card_state.dart';
-import '../logic/edit_card/edit_card_cubit.dart';
-import '../logic/edit_card/edit_card_state.dart';
-import 'widgets/add_card_modal_bottom_sheet.dart';
+import '../../study/data/fsrs_repo.dart';
 import 'widgets/card_search_bar.dart';
-import 'widgets/library_cards_list.dart';
+import 'widgets/edit_card_bottom_sheet.dart';
+import 'widgets/library_card_tile.dart';
+import 'widgets/library_empty_state.dart';
 
 class ReviewCardsScreen extends StatefulWidget {
-  final String? initialCategory;
-
   const ReviewCardsScreen({super.key, this.initialCategory});
+
+  final String? initialCategory;
 
   @override
   State<ReviewCardsScreen> createState() => _ReviewCardsScreenState();
 }
 
 class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _searchCtrl = TextEditingController();
   late Set<String> _selectedCategories;
-  bool _onlyFavorites = false;
+  bool _favoritesOnly = false;
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
-    if (widget.initialCategory == '__FAVORITES__') {
-      _selectedCategories = {'All'};
-      _onlyFavorites = true;
-    } else if (widget.initialCategory != null &&
-        widget.initialCategory!.isNotEmpty) {
-      _selectedCategories = {widget.initialCategory!};
-    } else {
-      _selectedCategories = {'All'};
-    }
+    _selectedCategories =
+        (widget.initialCategory != null && widget.initialCategory!.isNotEmpty)
+            ? {widget.initialCategory!}
+            : {'All'};
   }
 
   @override
   void dispose() {
-    _searchController.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
-  List<CardModel> _filterCards(List<CardModel> cards) {
+  List<CardModel> _filter(List<CardModel> cards) {
+    final q = _query.trim().toLowerCase();
+    final filterCat =
+        _selectedCategories.isNotEmpty && !_selectedCategories.contains('All');
+
     return cards.where((card) {
-      final matchesSearch =
-          _searchController.text.trim().isEmpty ||
-          card.front.toLowerCase().contains(
-            _searchController.text.trim().toLowerCase(),
-          ) ||
-          card.back.toLowerCase().contains(
-            _searchController.text.trim().toLowerCase(),
-          ) ||
-          (card.hint?.toLowerCase().contains(
-                _searchController.text.trim().toLowerCase(),
-              ) ??
-              false);
-
-      final cardCat = (card.category ?? 'No Topic').trim();
-      final normalizedCardCat = cardCat.isEmpty ? 'No Topic' : cardCat;
-
-      final matchesCategory =
-          _selectedCategories.contains('All') ||
-          _selectedCategories.isEmpty ||
-          _selectedCategories.any((cat) => cat.trim().toLowerCase() == normalizedCardCat.toLowerCase()) ||
-          (_selectedCategories.any((cat) => cat.trim().toLowerCase() == 'no topic') &&
-              (card.category == null ||
-                  card.category!.trim().isEmpty ||
-                  card.category!.trim().toLowerCase() == 'no topic'));
-
-      final matchesFavorites = !_onlyFavorites || (card.isFavorite ?? false);
-
-      return matchesSearch && matchesCategory && matchesFavorites;
+      if (_favoritesOnly && !(card.isFavorite ?? false)) return false;
+      if (filterCat) {
+        final cat = (card.category == null || card.category!.isEmpty)
+            ? 'No Topic'
+            : card.category!;
+        if (!_selectedCategories.contains(cat)) return false;
+      }
+      if (q.isNotEmpty) {
+        return card.front.toLowerCase().contains(q) ||
+            card.back.toLowerCase().contains(q) ||
+            (card.hint?.toLowerCase().contains(q) ?? false) ||
+            (card.category?.toLowerCase().contains(q) ?? false);
+      }
+      return true;
     }).toList();
+  }
+
+  Future<void> _confirmDelete(CardModel card) async {
+    final ok = await showAppConfirmDialog(
+      context: context,
+      title: 'library.delete_title'.tr(),
+      message: 'library.delete_message'.tr(),
+      confirmLabel: 'common.delete'.tr(),
+      isDestructive: true,
+    );
+    if (!ok || !mounted) return;
+    await CardsRepo().deleteCard(card.id);
+    await FsrsRepo().deleteSchedule(card.id);
+    if (mounted) {
+      SnackBarHelper.showInfo(context, 'library.card_deleted'.tr());
+    }
+  }
+
+  void _resetFilters() {
+    setState(() {
+      _selectedCategories = {'All'};
+      _favoritesOnly = false;
+      _query = '';
+      _searchCtrl.clear();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return AppBackgroundGlow(
-      variant: GlowVariant.review,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          title: Text(
-            "Manage Library",
-            style: AppStyles.font18BoldIndigoAccent,
-          ),
-          centerTitle: true,
-          iconTheme: const IconThemeData(color: AppColors.indigoAccent),
-          actions: [
-            IconButton(
-              icon: Icon(
-                CupertinoIcons.add_circled_solid,
-                color: AppColors.primaryTeal,
-                size: 24.sp,
-              ),
-              onPressed: () {
-                AppSheet.show(
-                  context,
-                  builder: (_) => AddCardModalBottomSheet(
-                    initialCategory: _selectedCategories.contains('All') ||
-                            _selectedCategories.isEmpty
-                        ? AppConstants.defaultTopic
-                        : _selectedCategories.first,
-                  ),
-                );
-              },
+    return BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
+      builder: (context, state) {
+        final allCards =
+            state is CardsLoadedSuccess ? state.cards : <CardModel>[];
+        final filtered = _filter(allCards);
+        final hasActiveFilter = _favoritesOnly ||
+            (_selectedCategories.isNotEmpty &&
+                !_selectedCategories.contains('All'));
+
+        return Scaffold(
+          appBar: AppBar(
+            leading: IconButton(
+              onPressed: AppShellScaffold.openDrawer,
+              icon: const Icon(CupertinoIcons.line_horizontal_3),
             ),
-            horizontalSpacing(8),
-          ],
-        ),
-        body: SafeArea(
-          child: MultiBlocListener(
-            listeners: [
-              BlocListener<DeleteCardCubit, DeleteCardState>(
-                listener: (context, state) {
-                  if (state is DeleteCardSuccess) {
-                    SnackBarHelper.showSuccess(
-                      context,
-                      "Card deleted successfully",
-                    );
-                  } else if (state is DeleteCardError) {
-                    SnackBarHelper.showError(context, state.error);
-                  }
-                },
-              ),
-              BlocListener<EditCardCubit, EditCardState>(
-                listener: (context, state) {
-                  if (state is EditCardSuccess) {
-                    SnackBarHelper.showSuccess(
-                      context,
-                      "Card updated successfully",
-                    );
-                  } else if (state is EditCardError) {
-                    SnackBarHelper.showError(context, state.error);
-                  }
-                },
+            title: Text(
+              'library.title'.tr(),
+              style: AppTextStyles.title(context),
+            ),
+            actions: [
+              Padding(
+                padding: EdgeInsetsDirectional.only(end: 12.w),
+                child: AppIconSquareButton(
+                  icon: CupertinoIcons.plus,
+                  tooltip: 'nav.add_card'.tr(),
+                  color: context.colors.accent,
+                  backgroundColor: context.colors.accentSoft,
+                  size: 38.r,
+                  onPressed: () => context.pushNamed(RouteNames.addCard),
+                ),
               ),
             ],
-            child: BlocBuilder<GetAllCardsCubit, GetAllCardsState>(
-              builder: (context, state) {
-                if (state is CardsLoading) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.indigoAccent,
-                    ),
-                  );
-                }
-
-                if (state is CardsLoadedSuccess) {
-                  final filteredCards = _filterCards(state.cards);
-                  final hasActiveFilter =
-                      (!_selectedCategories.contains('All') &&
-                              _selectedCategories.isNotEmpty) ||
-                          _onlyFavorites;
-
-                  return LayoutBuilder(
-                    builder: (context, constraints) {
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 850),
-                          child: Column(
-                            children: [
-                              CardSearchBar(
-                                searchController: _searchController,
-                                hasActiveFilter: hasActiveFilter,
-                                onOpenFilter: () {
-                                  CategoryFilterHelper.showCategoryFilterModal(
-                                    context: context,
-                                    selectedCategories: _selectedCategories,
-                                    onlyFavorites: _onlyFavorites,
-                                    cards: state.cards,
-                                    onCategoriesChanged: (cats) {
-                                      setState(() {
-                                        _selectedCategories = cats;
-                                      });
-                                    },
-                                    onFavoritesToggled: (fav) {
-                                      setState(() {
-                                        _onlyFavorites = fav;
-                                      });
-                                    },
-                                    onResetFilters: () {
-                                      setState(() {
-                                        _selectedCategories = {'All'};
-                                        _onlyFavorites = false;
-                                      });
-                                    },
+          ),
+          body: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: AppSizes.maxContentWidth),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    AppSizes.pagePadding,
+                    4.h,
+                    AppSizes.pagePadding,
+                    0,
+                  ),
+                  child: Column(
+                    children: [
+                      CardSearchBar(
+                        controller: _searchCtrl,
+                        hasActiveFilter: hasActiveFilter,
+                        onChanged: (v) => setState(() => _query = v),
+                        onClear: () => setState(() {
+                          _searchCtrl.clear();
+                          _query = '';
+                        }),
+                        onFilterTap: () =>
+                            CategoryFilterHelper.showCategoryFilterModal(
+                          context: context,
+                          selectedCategories: _selectedCategories,
+                          cards: allCards,
+                          onlyFavorites: _favoritesOnly,
+                          onCategoriesChanged: (next) =>
+                              setState(() => _selectedCategories = next),
+                          onFavoritesToggled: (val) =>
+                              setState(() => _favoritesOnly = val),
+                          onResetFilters: _resetFilters,
+                        ),
+                      ),
+                      AppSpacing.vMd,
+                      ActiveFilterBanner(
+                        selectedCategories: _selectedCategories,
+                        onlyFavorites: _favoritesOnly,
+                        onClear: _resetFilters,
+                      ),
+                      Expanded(
+                        child: filtered.isEmpty
+                            ? LibraryEmptyState(
+                                hasCards: allCards.isNotEmpty,
+                                onAddCard: () =>
+                                    context.pushNamed(RouteNames.addCard),
+                                onResetFilters: _resetFilters,
+                              )
+                            : ListView.separated(
+                                padding: EdgeInsetsDirectional.only(bottom: 24.h),
+                                itemCount: filtered.length,
+                                separatorBuilder: (_, _) => AppSpacing.vSm,
+                                itemBuilder: (context, index) {
+                                  final card = filtered[index];
+                                  return LibraryCardTile(
+                                    card: card,
+                                    onTap: () => showEditCardSheet(context, card),
+                                    onToggleFavorite: () => context
+                                        .read<GetAllCardsCubit>()
+                                        .toggleFavorite(card.id),
+                                    onDelete: () => _confirmDelete(card),
                                   );
                                 },
-                                onChanged: (_) => setState(() {}),
                               ),
-                              ActiveFilterBanner(
-                                selectedCategories: _selectedCategories,
-                                onlyFavorites: _onlyFavorites,
-                                onClearFilters: () {
-                                  setState(() {
-                                    _selectedCategories = {'All'};
-                                    _onlyFavorites = false;
-                                  });
-                                },
-                              ),
-                              Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 20.w,
-                                  vertical: 8.h,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      "Showing: ${filteredCards.length} ${filteredCards.length == 1 ? 'card' : 'cards'} / ${state.cards.length} ${state.cards.length == 1 ? 'card' : 'cards'}",
-                                      style: AppStyles.font14White70,
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      "Tap a card to edit",
-                                      style: AppStyles.font12LavenderGrayFaded,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                child: LibraryCardsList(
-                                  filteredCards: filteredCards,
-                                  hasCardsOverall: state.cards.isNotEmpty,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                }
-
-                if (state is CardsError) {
-                  return Center(
-                    child: Text(
-                      state.errorMessage,
-                      style: AppStyles.font16LavenderGray.copyWith(
-                        color: AppColors.error,
                       ),
-                    ),
-                  );
-                }
-
-                return const SizedBox.shrink();
-              },
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
