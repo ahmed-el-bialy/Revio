@@ -3,29 +3,18 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flip_card_plus/flip_card_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/helpers/category_filter_helper.dart';
-import '../../../core/helpers/snackbar_helper.dart';
-import '../../../core/routing/route_names.dart';
 import '../../../core/theming/app_sizes.dart';
-import '../../../core/theming/app_spacing.dart';
 import '../../../core/theming/app_text_styles.dart';
-import '../../../core/widgets/active_filter_banner.dart';
 import '../../../core/widgets/app_buttons.dart';
-import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_shell_scaffold.dart';
 import '../../cards/data/models/card_model.dart';
 import '../../cards/logic/get_all_cards_cubit.dart';
 import '../../cards/logic/get_all_cards_state.dart';
-import '../../quiz/logic/quiz_history_cubit.dart';
 import '../logic/study_cubit.dart';
-import 'widgets/study_empty_state.dart';
-import 'widgets/study_flash_card.dart';
-import 'widgets/study_navigation_row.dart';
-import 'widgets/study_progress_row.dart';
-import 'widgets/study_rating_bar.dart';
+import 'widgets/study_session_view.dart';
 
 class StudyScreen extends StatefulWidget {
   const StudyScreen({
@@ -143,7 +132,7 @@ class _StudyScreenState extends State<StudyScreen> {
                             AppSizes.pagePadding,
                             16.h,
                           ),
-                          child: _StudyContent(
+                          child: StudySessionView(
                             allCards: allCards,
                             state: state,
                             studyCubit: _studyCubit,
@@ -159,101 +148,6 @@ class _StudyScreenState extends State<StudyScreen> {
           },
         ),
       ),
-    );
-  }
-}
-
-class _StudyContent extends StatelessWidget {
-  const _StudyContent({
-    required this.allCards,
-    required this.state,
-    required this.studyCubit,
-    required this.flipController,
-  });
-
-  final List<CardModel> allCards;
-  final StudyState state;
-  final StudyCubit studyCubit;
-  final FlipCardPlusController flipController;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.sessionCompleted) {
-      return AppEmptyState(
-        icon: CupertinoIcons.check_mark_circled_solid,
-        title: 'study.session_done_title'.tr(),
-        subtitle: 'study.session_done_subtitle'.tr(
-          args: ['${state.reviewedCount}'],
-        ),
-        actionLabel: 'study.restart_session'.tr(),
-        actionIcon: CupertinoIcons.arrow_counterclockwise,
-        onAction: () => studyCubit.setDueOnly(false),
-      );
-    }
-
-    final current = state.currentCard;
-    if (current == null) {
-      return StudyEmptyState(
-        onlyDue: state.onlyDue,
-        hasCards: allCards.isNotEmpty,
-        onShowAll: studyCubit.resetFilters,
-        onAddCard: () => context.pushNamed(RouteNames.addCard),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ActiveFilterBanner(
-          selectedCategories: state.selectedCategories,
-          onlyFavorites: state.onlyFavorites,
-          onlyDue: state.onlyDue,
-          onClear: studyCubit.resetFilters,
-        ),
-        StudyProgressRow(
-          currentIndex: state.currentIndex,
-          total: state.deck.length,
-          canUndo: state.canUndo,
-          onUndo: studyCubit.undoLastRating,
-          onShuffle: () {
-            studyCubit.shuffleDeck();
-            SnackBarHelper.showInfo(context, 'study.shuffled'.tr());
-          },
-        ),
-        AppSpacing.vLg,
-        Expanded(
-          child: StudyFlashCard(
-            card: current,
-            controller: flipController,
-            showHint: state.showHint,
-            isDue: studyCubit.fsrsRepo.isDue(current.id),
-            onToggleHint: studyCubit.toggleHint,
-            onToggleFavorite: () =>
-                context.read<GetAllCardsCubit>().toggleFavorite(current.id),
-            onFlipDone: studyCubit.setFlipped,
-          ),
-        ),
-        AppSpacing.vLg,
-        if (state.isFlipped)
-          StudyRatingBar(
-            cardId: current.id,
-            fsrsRepo: studyCubit.fsrsRepo,
-            onRate: (rating) async {
-              await studyCubit.rateCurrent(rating);
-              if (context.mounted) {
-                context.read<QuizHistoryCubit>().loadHistory();
-              }
-            },
-          )
-        else
-          StudyNavigationRow(
-            canGoPrevious: state.currentIndex > 0,
-            canGoNext: state.currentIndex + 1 < state.deck.length,
-            onPrevious: studyCubit.goPrevious,
-            onNext: studyCubit.goNext,
-            onReveal: flipController.flip,
-          ),
-      ],
     );
   }
 }

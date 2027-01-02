@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:revio/core/theming/app_colors.dart';
 
 void main() {
@@ -13,18 +13,13 @@ void main() {
       'Technology',
     ];
 
+    const fallback = Color(0xFF000000);
     final dark = topics
-        .map(
-          (topic) => AppColors.dotForCategory(topic, const Color(0xff000000)),
-        )
+        .map((topic) => AppColors.dotForCategory(topic, fallback))
         .toSet();
     final light = topics
         .map(
-          (topic) => AppColors.dotForCategory(
-            topic,
-            const Color(0xff000000),
-            isDark: false,
-          ),
+          (topic) => AppColors.dotForCategory(topic, fallback, isDark: false),
         )
         .toSet();
 
@@ -33,11 +28,12 @@ void main() {
   });
 
   test('custom topic colors are deterministic and theme-aware', () {
-    final first = AppColors.dotForCategory('Quantum Physics', const Color(0));
-    final second = AppColors.dotForCategory('Quantum Physics', const Color(0));
+    const fallback = Color(0xFF000000);
+    final first = AppColors.dotForCategory('Quantum Physics', fallback);
+    final second = AppColors.dotForCategory('Quantum Physics', fallback);
     final light = AppColors.dotForCategory(
       'Quantum Physics',
-      const Color(0),
+      fallback,
       isDark: false,
     );
 
@@ -46,7 +42,7 @@ void main() {
   });
 
   test('empty and null categories use the provided fallback', () {
-    const fallback = Color(0xff123456);
+    const fallback = Color(0xFF123456);
     expect(AppColors.dotForCategory(null, fallback), fallback);
     expect(AppColors.dotForCategory('   ', fallback), fallback);
   });

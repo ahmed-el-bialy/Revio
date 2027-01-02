@@ -23,8 +23,7 @@ import '../../cards/logic/get_all_cards_state.dart';
 import '../../study/data/fsrs_repo.dart';
 import 'widgets/card_search_bar.dart';
 import 'widgets/edit_card_bottom_sheet.dart';
-import 'widgets/library_card_tile.dart';
-import 'widgets/library_empty_state.dart';
+import 'widgets/library_card_list.dart';
 
 class ReviewCardsScreen extends StatefulWidget {
   const ReviewCardsScreen({super.key, this.initialCategory});
@@ -184,33 +183,16 @@ class _ReviewCardsScreenState extends State<ReviewCardsScreen> {
                         onlyFavorites: _favoritesOnly,
                         onClear: _resetFilters,
                       ),
-                      Expanded(
-                        child: filtered.isEmpty
-                            ? LibraryEmptyState(
-                                hasCards: allCards.isNotEmpty,
-                                onAddCard: () =>
-                                    context.pushNamed(RouteNames.addCard),
-                                onResetFilters: _resetFilters,
-                              )
-                            : ListView.separated(
-                                padding: EdgeInsetsDirectional.only(
-                                  bottom: 24.h,
-                                ),
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, _) => AppSpacing.vSm,
-                                itemBuilder: (context, index) {
-                                  final card = filtered[index];
-                                  return LibraryCardTile(
-                                    card: card,
-                                    onTap: () =>
-                                        showEditCardSheet(context, card),
-                                    onToggleFavorite: () => context
-                                        .read<GetAllCardsCubit>()
-                                        .toggleFavorite(card.id),
-                                    onDelete: () => _confirmDelete(card),
-                                  );
-                                },
-                              ),
+                      LibraryCardList(
+                        cards: filtered,
+                        hasAnyCards: allCards.isNotEmpty,
+                        onAddCard: () => context.pushNamed(RouteNames.addCard),
+                        onResetFilters: _resetFilters,
+                        onEdit: (card) => showEditCardSheet(context, card),
+                        onToggleFavorite: (card) => context
+                            .read<GetAllCardsCubit>()
+                            .toggleFavorite(card.id),
+                        onDelete: _confirmDelete,
                       ),
                     ],
                   ),
